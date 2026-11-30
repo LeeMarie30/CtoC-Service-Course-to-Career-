@@ -3,7 +3,7 @@
  * 디자인: Figma '과목에서 찾은 진로 · 다크 에디션'
  */
 // ---- 데이터 불러오기 (data/*.json) ----
-const loadJSON=f=>fetch(`data/${f}.json`).then(r=>{if(!r.ok)throw new Error(f);return r.json()});
+const loadJSON=f=>fetch(`data/${f}.json?v=20261130`).then(r=>{if(!r.ok)throw new Error(f);return r.json()});
 let cat,jobsData,sim,masc;
 try{[cat,jobsData,sim,masc]=await Promise.all(['catalog','jobs','similarity','mascots'].map(loadJSON))}
 catch(e){document.getElementById('app').innerHTML='<p class="empty">데이터를 불러오지 못했어요. README의 “로컬에서 실행하기”를 확인해 주세요.</p>';throw e}
