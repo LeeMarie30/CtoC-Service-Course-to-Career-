@@ -3,7 +3,7 @@
  * 디자인: Figma '과목에서 찾은 진로 · 다크 에디션'
  */
 // ---- 데이터 불러오기 (data/*.json) ----
-const loadJSON=f=>fetch(`data/${f}.json?v=20261130`).then(r=>{if(!r.ok)throw new Error(f);return r.json()});
+const loadJSON=f=>fetch(`data/${f}.json?v=20261130b`).then(r=>{if(!r.ok)throw new Error(f);return r.json()});
 let cat,jobsData,sim,masc;
 try{[cat,jobsData,sim,masc]=await Promise.all(['catalog','jobs','similarity','mascots'].map(loadJSON))}
 catch(e){document.getElementById('app').innerHTML='<p class="empty">데이터를 불러오지 못했어요. README의 “로컬에서 실행하기”를 확인해 주세요.</p>';throw e}
@@ -23,7 +23,7 @@ const jobAct=(a,j)=>{for(const x of DATA.top[a])if(x[0]===j)return J[j].a[x[2]]|
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const S={view:'home',track:1,dept:null,q:'',liked:new Set(),dis:{},disFocus:null,t2:{},t2Focus:null,off:new Set(),job:null,taken:new Set(),plan:store.get('ctoc_plan',[])};
 const courseIdx=d=>C.map((c,i)=>[c,i]).filter(([c])=>c.d===d).map(([,i])=>i);
-const weeks=w=>{if(!w)return'';const n=w.split(/[,\s]+/).map(Number).filter(x=>x>0);if(!n.length)return'';if(n.length===1)return n[0]+'주차';const s=[...new Set(n)].sort((a,b)=>a-b);const r=s.every((x,i)=>!i||x===s[i-1]+1);return r?`${s[0]}–${s.at(-1)}주차`:s.slice(0,3).join('·')+'주차'};
+const weeks=w=>{if(!w)return'';const n=w.split(/[,\s]+/).map(Number).filter(x=>x>0);if(!n.length)return'';if(n.length===1)return n[0]+'주차';const s=[...new Set(n)].sort((a,b)=>a-b);const r=s.every((x,i)=>!i||x===s[i-1]+1);return r?`${s[0]}–${s.at(-1)}주차`:s.slice(0,3).join(', ')+'주차'};
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1800)};
 const ICON={search:'<svg width="20" height="20" viewBox="0 0 20 20"><circle cx="9" cy="9" r="6" fill="none" stroke="#8a879a" stroke-width="2"/><path d="M13.5 13.5L17 17" stroke="#8a879a" stroke-width="2" stroke-linecap="round"/></svg>',
 chev:'<svg width="14" height="14" viewBox="0 0 14 14"><path d="M5 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -101,19 +101,20 @@ function liked(){const di=S.dept;const all=courseIdx(di);const q=S.q2||'';
  bindCards(i=>{S.liked.has(i)?S.liked.delete(i):S.liked.add(i);delete S.dis[i];liked()});
  bar(S.liked.size?`좋았던 수업 ${S.liked.size}개를 골랐어요`:'좋았던 수업을 하나 이상 골라 주세요','다음',()=>{S.q2='';go('dis')},()=>go('dept'),!S.liked.size);
 }
-/* ---------- 이유 고르기 (트랙1 피하고 싶었던 수업 · 트랙2 끌리지 않는 활동 공통) */
+/* ---------- 이유 고르기 (트랙1 피하고 싶었던 수업, 트랙2 끌리지 않는 활동 공통) */
 const MOBILE=()=>matchMedia('(max-width:980px)').matches;
 // 안내 머리말: [이름]의 [○○ 이유]를 골라 주세요
-function askHead(name,what,done){return `<div class="ask ${done?'ok':''}"><img src="${M(done?'응원':'질문')}" alt=""><div>
- <span class="badge">${done?'✓ 이유를 골랐어요':'<i></i>이유를 골라야 다음으로 넘어갈 수 있어요'}</span>
- <p><mark>${esc(name)}</mark>의 <b>${what}</b>를 골라 주세요</p></div></div>`}
+const eul=w=>{const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c<11172&&c%28?'을':'를'};
+function askHead(name,what,done,josa='의',need='이유를 골라야 넘어갈 수 있어요'){return `<div class="ask ${done?'ok':''}"><img src="${M(done?'응원':'질문')}" alt=""><div>
+ <span class="badge">${done?'✓ 다 골랐어요':'<i></i>'+need}</span>
+ <p><mark>${esc(name)}</mark>${josa} <b>${what}</b>${eul(what)} ${done?'골랐어요':'골라 주세요'}</p></div></div>`}
 function reasonTabs(ids,f,nameOf,needOf,label){if(ids.length<2)return'';
- return `<div class="rtabs"><span class="cap">${label} ${ids.length}개 · 눌러서 바꿔 볼 수 있어요</span><div class="chips">${ids.map(k=>`<button class="rtab ${k===f?'on':''} ${needOf(k)?'need':''}" data-f="${k}">${needOf(k)?'<i></i>':'✓ '}${esc(nameOf(k))}</button>`).join('')}</div></div>`}
+ return `<div class="rtabs"><span class="cap">${label} ${ids.length}개를 골랐어요. 눌러서 오갈 수 있어요</span><div class="chips">${ids.map(k=>`<button class="rtab ${k===f?'on':''} ${needOf(k)?'need':''}" data-f="${k}">${needOf(k)?'<i></i>':'✓ '}${esc(nameOf(k))}</button>`).join('')}</div></div>`}
 // 다음 버튼을 눌렀는데 이유가 비어 있으면: 그 자리로 데려가 흔들어 알려 줌
 function nudge(redraw,setFocus){setFocus();redraw();
  requestAnimationFrame(()=>{const el=[...document.querySelectorAll('.reason.need')].find(e=>e.offsetParent!==null);if(!el)return;
   (MOBILE()?(document.querySelector('.cc.focus,.ac.focus')||el):el).scrollIntoView({behavior:'smooth',block:MOBILE()?'start':'center'});el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')});
- if(!MOBILE())toast('이유를 하나만 골라 주세요')}
+ if(!MOBILE())toast($('#status').textContent.replace(/^‘[^’]*’(의|에서) /,''))}
 // 모바일: 방금 고른 카드 바로 아래 이유 칸이 화면에 보이도록
 function followReason(){if(!S._scroll)return;S._scroll=false;if(!MOBILE())return;
  requestAnimationFrame(()=>{const card=document.querySelector('.cc.focus,.ac.focus'),el=document.querySelector('.reason.inl');if(!card||!el)return;
@@ -121,30 +122,33 @@ function followReason(){if(!S._scroll)return;S._scroll=false;if(!MOBILE())return
   if(top<70||bot>innerHeight-bar-8)card.scrollIntoView({behavior:'smooth',block:'start'})})}
 /* ---------- disliked */
 const disIds=()=>Object.keys(S.dis).map(Number);
-const disPend=()=>disIds().filter(i=>!S.dis[i].r);
+// 이유가 없거나, '활동이 안 맞았어요'인데 활동을 하나도 안 골랐으면 아직 미완료
+const disDone=i=>{const d=S.dis[i];return !!d.r&&(d.r!=='act'||d.acts.size>0)};
+const disPend=()=>disIds().filter(i=>!disDone(i));
 function dis(){const di=S.dept;const list=courseIdx(di).filter(i=>C[i].a.length&&!S.liked.has(i));
  if(S.disFocus!=null&&!S.dis[S.disFocus])S.disFocus=disPend()[0]??disIds().at(-1)??null;
- const f=S.disFocus,pend=disPend(),fNeed=f!=null&&!S.dis[f].r;
+ const f=S.disFocus,pend=disPend(),fNeed=f!=null&&!disDone(f);
  const names=[...S.liked].map(i=>C[i].n).join(', ');
  const panel=f==null?'':reasonPanel(f);
  $('#app').innerHTML=`<div class="two" style="margin-top:0"><div>
  <div class="row"><div style="flex:1"><h1>피하고 싶었던 수업도 있었나요?</h1><p class="lead">알려주시면 나와 맞지 않는 활동은 덜 추천해 드려요.<br>없다면 건너뛰어도 괜찮아요.</p></div><button class="chip" id="skip" style="border:1px solid var(--line2);background:none;padding:9px 14px">없어요, 건너뛸게요</button></div>
- <div class="grid2 flow" style="margin-top:22px">${list.map(i=>card(i,S.dis[i]?'dis':'',S.dis[i]?(i===f?'focus':!S.dis[i].r?'need':''):'')+(i===f?`<div class="panel reason inl ${fNeed?'need':''}">${panel}</div>`:'')).join('')}</div>
+ <div class="grid2 flow" style="margin-top:22px">${list.map(i=>card(i,S.dis[i]?'dis':'',S.dis[i]?(i===f?'focus':!disDone(i)?'need':''):'')+(i===f?`<div class="panel reason inl ${fNeed?'need':''} ${S._scroll?'enter':''}">${panel}</div>`:'')).join('')}</div>
  <div class="hint">♡ 좋았던 수업으로 고른 ${esc(names)}은 목록에서 뺐어요</div></div>
- <div class="panel reason side sticky ${fNeed?'need':''} ${f==null?'idle':''}" id="rp">${f==null?`<div class="ph"><img src="${M('고민')}" alt=""><p>피하고 싶었던 수업을 고르면<br>여기서 이유를 여쭤볼게요</p></div>`:panel}</div></div>`;
+ ${f==null?'<div class="side-slot"></div>':`<div class="panel reason side sticky ${fNeed?'need':''} ${S._scroll?'enter':''}" id="rp">${panel}</div>`}</div>`;
  bindCards(i=>{if(S.dis[i]&&i!==S.disFocus){S.disFocus=i}else if(S.dis[i]){delete S.dis[i];S.disFocus=null}else{S.dis[i]={r:null,acts:new Set()};S.disFocus=i}S._scroll=true;dis()},
   i=>{delete S.dis[i];if(S.disFocus===i)S.disFocus=null;dis()});
  $('#skip').onclick=()=>{S.dis={};startLoad()};
  bindReason();followReason();
  const n=disIds().length,pick=Object.values(S.dis).reduce((s,d)=>s+(d.r==='act'?d.acts.size:0),0);
  const first=pend.includes(f)?f:pend[0];
- bar(pend.length?`<em class="warn">‘${esc(C[first].n)}’의 이유를 골라 주세요</em>`:n?`피하고 싶었던 수업 ${n}개${pick?` · 피하고 싶은 활동 ${pick}개`:''}`:'없다면 바로 진로를 찾아도 돼요',
+ bar(pend.length?`<em class="warn">${S.dis[first].r==='act'?`‘${esc(C[first].n)}’에서 안 맞았던 활동을 골라 주세요`:`‘${esc(C[first].n)}’의 이유를 골라 주세요`}</em>`:n?`피하고 싶었던 수업 ${n}개${pick?`, 피하고 싶은 활동 ${pick}개`:''}를 골랐어요`:'없다면 바로 진로를 찾아도 돼요',
   '나와 맞는 진로 찾기',startLoad,()=>go('liked'),pend.length>0,()=>nudge(dis,()=>{if(!disPend().includes(S.disFocus))S.disFocus=disPend()[0]}));
 }
-function reasonPanel(i){const d=S.dis[i];const c=C[i];
+function reasonPanel(i){const d=S.dis[i];const c=C[i];const actNeed=d.r==='act'&&!d.acts.size;
  const opts=[['act','수업에서 한 활동이 안 맞았어요','예: 발표, 토론, 실습'],['topic','다루는 주제가 안 끌렸어요','예: 고전 문학, 경제 정책, 인체 구조'],['other','다른 이유예요','과제량, 강의 방식, 시간표 등']];
- return `${reasonTabs(disIds(),i,k=>C[k].n,k=>!S.dis[k].r,'피하고 싶었던 수업')}${askHead(c.n,'피하고 싶은 이유',!!d.r)}<p class="cap" style="margin:0">하나만 골라 주세요</p>
- ${opts.map(([k,t,h])=>`<button class="opt ${d.r===k?'on':''}" data-r="${k}"><span class="rd"></span><span><b>${t}</b><small>${h}</small></span></button>${k==='act'&&d.r==='act'?`<div class="pickbox"><b>다른 수업에서도 피하고 싶은 활동을 골라 주세요</b><div class="chips">${c.a.map(([a])=>`<button class="chip ${d.acts.has(a)?'pick':''}" data-pa="${a}">${d.acts.has(a)?'✕ ':''}${esc(A[a][0])}</button>`).join('')}</div><p class="cap" style="margin:10px 0 0">이 수업에서만 힘들었다면 ‘다른 이유예요’를 골라 주세요.</p></div>`:''}`).join('')}
+ const head=actNeed?askHead(c.n,'안 맞았던 활동',false,'에서','활동을 골라야 넘어갈 수 있어요'):askHead(c.n,'피하고 싶은 이유',disDone(i));
+ return `${reasonTabs(disIds(),i,k=>C[k].n,k=>!disDone(k),'피하고 싶었던 수업')}${head}<p class="cap" style="margin:0">하나만 골라 주세요</p>
+ ${opts.map(([k,t,h])=>`<button class="opt ${d.r===k?'on':''}" data-r="${k}"><span class="rd"></span><span><b>${t}</b><small>${h}</small></span></button>${k==='act'&&d.r==='act'?`<div class="pickbox ${actNeed?'need':''}"><b>어떤 활동이 안 맞았나요?</b><p class="cap" style="margin:-6px 0 10px">하나 이상 골라 주세요. 고른 활동은 다른 수업에서도 덜 추천해요.</p><div class="chips">${c.a.map(([a])=>`<button class="chip ${d.acts.has(a)?'pick':''}" data-pa="${a}">${d.acts.has(a)?'✕ ':''}${esc(A[a][0])}</button>`).join('')}</div><p class="cap" style="margin:10px 0 0">이 수업에서만 힘들었다면 ‘다른 이유예요’를 골라 주세요.</p></div>`:''}`).join('')}
  <button class="lnk rmf" data-rmf>이 수업은 선택 취소할게요</button>`}
 function bindReason(){const i=S.disFocus;if(i==null)return;
  document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{S.dis[i].r=b.dataset.r;dis()});
@@ -157,13 +161,13 @@ const t2Pend=()=>t2Dis().filter(a=>!S.t2[a].r);
 function t2(){const di=S.dept;const tops=DATA.dtop[di];
  if(S.t2Focus!=null&&S.t2[S.t2Focus]?.s!=='dis')S.t2Focus=t2Pend()[0]??null;
  const f=S.t2Focus,pend=t2Pend(),fNeed=f!=null&&!S.t2[f].r;
- const where=a=>{const n=courseIdx(di).filter(i=>C[i].a.some(x=>x[0]===a)).map(i=>C[i].n);return n.slice(0,2).join(' · ')+(n.length>2?' 등':'')+'에서 해요'};
+ const where=a=>{const n=courseIdx(di).filter(i=>C[i].a.some(x=>x[0]===a)).map(i=>C[i].n);return n.slice(0,2).join(', ')+(n.length>2?' 등':'')+'에서 해요'};
  const byG={};tops.forEach(a=>(byG[A[a][1]] ||= []).push(a));
  const panel=f==null?'':t2Reason(f);
  $('#app').innerHTML=`<div class="two" style="margin-top:0"><div><span class="tag">${esc(DATA.depts[di])}</span><h1 style="margin-top:12px">어떤 활동을 해보고 싶나요?</h1><p class="lead">${esc(DATA.depts[di])} 수업에서 자주 하는 활동이에요. 경험이 없어도 괜찮아요. 마음이 가는 대로 골라 주세요.</p>
  ${Object.keys(byG).sort().map(g=>`<div class="sec-h" style="font-size:14px;color:var(--sub);font-weight:700">${GN[g]}</div><div class="grid2 flow">${byG[g].map(a=>{const st=S.t2[a]?.s||'';const nd=st==='dis'&&!S.t2[a].r&&a!==f;
-  return `<div class="ac ${st} ${a===f?'focus':''}"><div><h3>${esc(A[a][0])}</h3><div class="w">${esc(where(a))}</div></div><div class="tg"><button class="l" data-l="${a}">♡ 해보고 싶어요</button><button class="d" data-x="${a}">✕ 끌리지 않아요</button></div>${nd?`<button class="needb" data-f="${a}"><i></i>이유 고르기 ${ICON.chev}</button>`:''}</div>`+(a===f?`<div class="panel reason inl ${fNeed?'need':''}">${panel}</div>`:'')}).join('')}</div>`).join('')}</div>
- <div class="panel reason side sticky ${fNeed?'need':''} ${f==null?'idle':''}">${f==null?`<div class="ph"><img src="${M('고민')}" alt=""><p>끌리지 않는 활동을 고르면<br>여기서 이유를 여쭤볼게요</p></div>`:panel}</div></div>`;
+  return `<div class="ac ${st} ${a===f?'focus':''}"><div><h3>${esc(A[a][0])}</h3><div class="w">${esc(where(a))}</div></div><div class="tg"><button class="l" data-l="${a}">♡ 해보고 싶어요</button><button class="d" data-x="${a}">✕ 끌리지 않아요</button></div>${nd?`<button class="needb" data-f="${a}"><i></i>이유 고르기 ${ICON.chev}</button>`:''}</div>`+(a===f?`<div class="panel reason inl ${fNeed?'need':''} ${S._scroll?'enter':''}">${panel}</div>`:'')}).join('')}</div>`).join('')}</div>
+ ${f==null?'<div class="side-slot"></div>':`<div class="panel reason side sticky ${fNeed?'need':''} ${S._scroll?'enter':''}">${panel}</div>`}</div>`;
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{const a=+b.dataset.l;S.t2[a]?.s==='like'?delete S.t2[a]:S.t2[a]={s:'like'};t2()});
  document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const a=+b.dataset.x;if(S.t2[a]?.s==='dis'){delete S.t2[a];if(S.t2Focus===a)S.t2Focus=null}else{S.t2[a]={s:'dis',r:null};S.t2Focus=a;S._scroll=true}t2()});
  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{S.t2Focus=+b.dataset.f;S._scroll=true;t2()});
@@ -171,10 +175,10 @@ function t2(){const di=S.dept;const tops=DATA.dtop[di];
  document.querySelectorAll('[data-rmf]').forEach(b=>b.onclick=()=>{delete S.t2[f];S.t2Focus=null;t2()});
  followReason();
  const L=Object.values(S.t2).filter(x=>x.s==='like').length,X=t2Dis().length;const first=pend.includes(f)?f:pend[0];
- bar(pend.length?`<em class="warn">‘${esc(A[first][0])}’의 이유를 골라 주세요</em>`:L?`해보고 싶은 활동 ${L}개${X?` · 끌리지 않는 활동 ${X}개`:''}`:'해보고 싶은 활동을 하나 이상 골라 주세요',
+ bar(pend.length?`<em class="warn">‘${esc(A[first][0])}’의 이유를 골라 주세요</em>`:L?`해보고 싶은 활동 ${L}개${X?`, 끌리지 않는 활동 ${X}개`:''}를 골랐어요`:'해보고 싶은 활동을 하나 이상 골라 주세요',
   '나와 맞는 진로 찾기',startLoad,()=>go('dept'),!L||pend.length>0,pend.length?()=>nudge(t2,()=>{if(!t2Pend().includes(S.t2Focus))S.t2Focus=t2Pend()[0]}):null);
 }
-function t2Reason(a){const r=S.t2[a].r;const o=[['act','이런 활동은 하고 싶지 않아요','활동 자체가 끌리지 않을 때'],['topic','주제가 안 끌려요','예: 공간, 패션, 브랜드'],['unsure','잘 모르겠어요 · 어려워 보여요','괜찮아요. 해 보면 달라질 수도 있어요']];
+function t2Reason(a){const r=S.t2[a].r;const o=[['act','이런 활동은 하고 싶지 않아요','활동 자체가 끌리지 않을 때'],['topic','주제가 안 끌려요','예: 공간, 패션, 브랜드'],['unsure','잘 모르겠어요, 어려워 보여요','괜찮아요. 해 보면 달라질 수도 있어요']];
  return `${reasonTabs(t2Dis(),a,k=>A[k][0],k=>!S.t2[k].r,'끌리지 않는 활동')}${askHead(A[a][0],'끌리지 않는 이유',!!r)}<p class="cap" style="margin:0">하나만 골라 주세요</p>${o.map(([k,t,h])=>`<button class="opt ${r===k?'on':''}" data-r2="${k}"><span class="rd"></span><span><b>${t}</b><small>${h}</small></span></button>`).join('')}
  <button class="lnk rmf" data-rmf>이 활동은 선택 취소할게요</button>`}
 /* ---------- scoring */
@@ -233,7 +237,7 @@ function plan(){const P=S.plan;const job=P.length?P.at(-1).job:(S.job!=null?J[S.
  const acts=[...new Set(P.flatMap(p=>p.acts))].slice(0,8);
  noBar();
  $('#app').innerHTML=`<section class="phero"><div><div class="k">나의 수강 계획</div><h1>${P.length?`${job?esc(job)+'를 향해<br>':''}다음 학기 ${P.length}과목을 담았어요`:'아직 담은 과목이 없어요'}</h1></div><img src="${M('학사모와학위증')}" alt="학사모를 쓴 수룡이"></section>
- <div class="plan"><div class="panel" style="padding:6px 24px">${P.length?P.map((p,k)=>{const c=C[p.i];return `<div class="prow"><div><div class="chips"><span class="tag">${esc(DATA.depts[c.d])}</span><span class="chip mut">${esc(c.t||'전공')}</span></div><h3>${esc(c.n)}</h3><p>${p.acts.map(a=>esc(A[a][0])).join(' · ')}</p></div><button class="xbtn" data-rm="${k}" aria-label="계획에서 빼기" style="color:var(--sub)">${ICON.x}</button></div>`}).join(''):`<div class="ph"><img src="${M('고민')}" alt=""><p>직업 결과에서 과목을 담아 보세요</p></div>`}</div>
+ <div class="plan"><div class="panel" style="padding:6px 24px">${P.length?P.map((p,k)=>{const c=C[p.i];return `<div class="prow"><div><div class="chips"><span class="tag">${esc(DATA.depts[c.d])}</span><span class="chip mut">${esc(c.t||'전공')}</span></div><h3>${esc(c.n)}</h3><p>${p.acts.map(a=>esc(A[a][0])).join(', ')}</p></div><button class="xbtn" data-rm="${k}" aria-label="계획에서 빼기" style="color:var(--sub)">${ICON.x}</button></div>`}).join(''):`<div class="ph"><img src="${M('고민')}" alt=""><p>직업 결과에서 과목을 담아 보세요</p></div>`}</div>
  <div style="display:flex;flex-direction:column;gap:14px">${acts.length?`<div class="panel"><b>이 계획으로 해 볼 수 있는 활동</b><div class="chips" style="margin-top:12px">${acts.map(a=>`<span class="chip">${esc(A[a][0])}</span>`).join('')}</div></div>`:''}
  <button class="btn pri" id="save" ${P.length?'':'disabled'}>계획 저장하기</button><button class="btn sec" id="more">다른 직업도 살펴보기</button></div></div>
  <div class="foot">${ICON.info}<span>2026년 2학기 개설 과목 기준이에요. 다음 학기 개설 여부는 수강신청 시스템에서 직접 확인해 주세요 :)</span></div>`;
@@ -245,7 +249,7 @@ function plan(){const P=S.plan;const job=P.length?P.at(-1).job:(S.job!=null?J[S.
 /* ---------- drawer */
 function openDrawer(i){const c=C[i];const by={};c.a.forEach(([a,w])=>(by[A[a][1]] ||= []).push([a,w]));
  const liked=S.view==='liked';const on=liked?S.liked.has(i):!!S.dis[i];
- $('#drawer').innerHTML=`<div class="bd"><div class="row" style="align-items:center"><span class="tag" style="flex:none">${esc(DATA.depts[c.d])} · ${esc(c.t||'전공')}</span><span class="sp" style="flex:1"></span><button class="xbtn" id="dx" aria-label="닫기" style="color:var(--sub)">${ICON.x}</button></div>
+ $('#drawer').innerHTML=`<div class="bd"><div class="row" style="align-items:center"><span class="tag" style="flex:none">${esc(DATA.depts[c.d])}</span><span class="chip mut" style="flex:none;margin-left:6px">${esc(c.t||'전공')}</span><span class="sp" style="flex:1"></span><button class="xbtn" id="dx" aria-label="닫기" style="color:var(--sub)">${ICON.x}</button></div>
  <h2 style="font-size:24px;margin:18px 0 2px">${esc(c.n)}</h2><p class="lead" style="font-size:14px">이 수업에서는 이런 활동을 해요</p>
  ${Object.keys(by).sort().map(g=>`<div class="grp"><div class="gh"><span class="gi" style="background:${GBG[g]}">${GICON[g]}</span>${GN[g]}</div><div class="list">${by[g].map(([a,w])=>`<div>${esc(A[a][0])}<span>${weeks(w)}</span></div>`).join('')}</div></div>`).join('')}
  <p class="cap" style="margin-top:16px">강의계획서에 적힌 수업 내용을 바탕으로 정리했어요.</p></div>
