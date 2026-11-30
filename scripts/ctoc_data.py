@@ -125,3 +125,4 @@ def build_jobs(D):
         al = D['jobActivities'].get(k, [])
         jobs.append({'n': j['name'], 'dm': j.get('domain', ''), 'ds': j['desc'], 'a': [job_activity_text(p) for p in al]})
     return {'source': 'CareerNet', 'jobs': jobs}
+
