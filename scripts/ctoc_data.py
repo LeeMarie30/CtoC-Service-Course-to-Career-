@@ -125,3 +125,27 @@ def build_jobs(D):
         al = D['jobActivities'].get(k, [])
         jobs.append({'n': j['name'], 'dm': j.get('domain', ''), 'ds': j['desc'], 'a': [job_activity_text(p) for p in al]})
     return {'source': 'CareerNet', 'jobs': jobs}
+
+
+def career_from_xlsx(xlsx):
+    """커리어넷_직업활동사전.xlsx → (D, evidence)
+    D        : build_jobs()가 받는 형식 {'jobs': {job_cd: {name, desc, domain, related}}, 'jobActivities': {job_cd: [활동_명사형, ...]}}
+               직업 순서 = 직업목록 시트 순서, 활동 순서 = 직업별_활동 시트에서 처음 나온 순서(중복 제거)
+    evidence : {(job_cd, 활동_명사형): {'원문장': ..., '활동ID': ..., '출처': ...}}  (처음 나온 행 기준)
+    """
+    cd = lambda s: s.str.strip().str.replace(r'\.0$', '', regex=True)
+    L = pd.read_excel(xlsx, '직업목록', dtype=str).fillna('')
+    A = pd.read_excel(xlsx, '직업별_활동', dtype=str).fillna('')
+    L['cd'] = cd(L['job_cd'])
+    A['cd'] = cd(A['job_cd'])
+    jobs = {r.cd: {'name': r['직업명'], 'desc': r['요약'], 'domain': r['적성유형'], 'related': r['관련직업']} for _, r in L.iterrows()}
+    acts = {k: [] for k in jobs}
+    evidence = {}
+    for _, r in A.iterrows():
+        k, a = r['cd'], str(r['활동_명사형']).strip()
+        if k not in acts or not a:
+            continue
+        if a not in acts[k]:
+            acts[k].append(a)
+            evidence[(k, a)] = {'원문장': r.get('원문장', ''), '활동ID': r.get('활동ID', ''), '출처': r.get('출처', '')}
+    return {'jobs': jobs, 'jobActivities': acts}, evidence
