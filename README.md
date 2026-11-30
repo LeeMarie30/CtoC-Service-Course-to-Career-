@@ -21,10 +21,12 @@ css/style.css           디자인 토큰과 모든 스타일 (다크 테마, 반
 js/app.js               화면 그리기, 상태 관리, 추천 계산
 data/catalog.json       학과 · 과목 · 활동 (강의계획서 활동사전)
 data/jobs.json          커리어넷 직업 552개와 직업 활동
-data/similarity.json    활동 ↔ 직업 유사도 (지금은 임시값)
+data/similarity.json    활동 ↔ 직업 유사도 (노트북 결과로 교체)
 data/mascots.json       수룡이 이미지 경로 (공통 15종, 학과 70종)
 assets/                 성신 로고, 수룡이 일러스트(webp)
-scripts/build_data.py   data/*.json 을 다시 만드는 스크립트
+scripts/ctoc_data.py    엑셀 → catalog/jobs 변환 규칙 (스크립트와 노트북이 같이 씀)
+scripts/build_data.py   data/*.json 을 다시 만드는 스크립트 (유사도는 임시 글자 유사도)
+notebooks/CtoC_BGE-M3_유사도.ipynb   BGE-M3 유사도 계산 (코랩) → data/similarity.json
 ```
 
 ## 로컬에서 실행하기
@@ -42,15 +44,25 @@ python -m http.server 8000
 
 ## 데이터 형식 (코랩 결과로 교체할 때)
 
-### `data/similarity.json` ← 코랩 유사도 결과로 이 파일만 바꾸면 돼요
+### `data/similarity.json` ← `notebooks/CtoC_BGE-M3_유사도.ipynb` 결과로 이 파일만 바꾸면 돼요
 
 ```json
-{ "method": "설명", "top": [ [[직업번호, 점수(0~100), 직업활동번호], ...], ... ] }
+{ "method": "bge-m3", "model": "BAAI/bge-m3", "params": {...}, "calibration": {...},
+  "top": [ [[직업번호, 점수(1~100), 직업활동번호], ...], ... ] }
 ```
 
-- `top[i]` 는 `catalog.json` 의 `acts[i]` (i번째 활동)와 가장 비슷한 직업 목록이에요. 점수가 높은 순서로 최대 10개를 넣어요.
-- `직업번호` 는 `jobs.json` 의 `jobs` 배열 순서, `직업활동번호` 는 그 직업의 `a` 배열 순서예요(연결된 활동 설명에 쓰여요).
-- 지금 들어 있는 값은 AI 없이 활동 문구의 글자 유사도로 계산한 **임시값**이라 순위가 어색할 수 있어요.
+- `top[i]` 는 `catalog.json` 의 `acts[i]` (i번째 활동)와 비슷한 직업 목록이에요. 점수 높은 순이에요.
+  활동마다 상위 직업(기본 15개)과, 직업마다 꼭 필요한 활동(기본 40개)이 합쳐져 있어요.
+- `직업번호` 는 `jobs.json` 의 `jobs` 배열 순서, `직업활동번호` 는 그 직업의 `a` 배열 순서예요. 결과 화면의 "이 활동이 연결됐어요 A → B"에서 B가 이 활동이에요.
+- 점수 = (그 직업의 활동 중 가장 비슷한 것의 코사인 − 흔한 직업 활동 보정) + 0.15 × 직업 소개 유사도. 2026-2 전체 분포의 93 백분위를 0점, 99.9 백분위를 100점으로 맞춰요.
+- `method` 가 `lexical-placeholder` 면 임시 글자 유사도예요. 결과 화면 아래 안내 문구도 이 값에 따라 바뀌어요.
+- 데이터 파일은 `no-cache` 로 불러와서, 파일만 바꿔 올려도 새로고침하면 바로 반영돼요.
+
+### 노트북 돌리는 법
+1. 코랩에서 `notebooks/CtoC_BGE-M3_유사도.ipynb` 열기 → 런타임 유형 **T4 GPU**
+2. 위에서부터 실행 → 3번 칸에서 활동사전 엑셀(2026-2, 선택으로 2026-1) 업로드
+3. 4번 칸이 "✓ 똑같아요"인지 확인 (아니면 함께 생기는 `catalog.json`도 같이 올려야 해요)
+4. 7번 미리보기로 결과 확인 → 8번에서 ZIP 내려받기 → ZIP 안 `data/similarity.json`을 저장소 `data/`에 올리기
 
 ### `data/catalog.json`
 

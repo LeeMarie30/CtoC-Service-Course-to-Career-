@@ -3,10 +3,12 @@
  * 디자인: Figma '과목에서 찾은 진로 · 다크 에디션'
  */
 // ---- 데이터 불러오기 (data/*.json) ----
-const loadJSON=f=>fetch(`data/${f}.json?v=20261130b`).then(r=>{if(!r.ok)throw new Error(f);return r.json()});
+// no-cache: 데이터 파일을 바꿔 올리면 브라우저가 바로 새 파일을 받아요(바뀌지 않았으면 저장본 사용)
+const loadJSON=f=>fetch(`data/${f}.json`,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(f);return r.json()});
 let cat,jobsData,sim,masc;
 try{[cat,jobsData,sim,masc]=await Promise.all(['catalog','jobs','similarity','mascots'].map(loadJSON))}
 catch(e){document.getElementById('app').innerHTML='<p class="empty">데이터를 불러오지 못했어요. README의 “로컬에서 실행하기”를 확인해 주세요.</p>';throw e}
+const SIM_METHOD=sim.method||'';
 const DATA={depts:cat.depts,groups:cat.groups,courses:cat.courses,acts:cat.acts,dtop:cat.deptTopActs,jobs:jobsData.jobs,top:sim.top};
 const IMG={c:masc.common,d:masc.dept};
 const $=s=>document.querySelector(s);
@@ -215,7 +217,7 @@ function jobs(){const all=contrib();const R=rankJobs();const {neg}=signals();con
  <div class="r"><b style="color:var(--p)">✓ ${S.track===1?'좋았던 활동':'해보고 싶은 활동'}</b><div class="chips">${liked.map(a=>`<button class="chip like ${S.off.has(a)?'off':''}" data-off="${a}">${esc(A[a][0])}</button>`).join('')}${all.length>8?`<span class="chip mut">+${all.length-8}</span>`:''}</div></div>
  ${avoid.length?`<div class="r"><b style="color:var(--coral)">✕ 피한 활동</b><div class="chips">${avoid.slice(0,8).map(a=>`<span class="chip dis">${esc(A[a][0])}</span>`).join('')}</div></div>`:''}</div>
  ${R.length?R.map((r,k)=>{const j=J[r.j];return `<article class="job ${k?'':'top'}"><div class="rk">${k+1}</div><div class="i"><h2>${esc(j.n)}</h2> <span class="chip mut" style="vertical-align:4px;margin-left:6px">${esc(j.dm||'직업')}</span><p class="ds">${esc(j.ds)}</p>${r.pr.length?`<div class="pairs"><span class="cap">이 활동이 연결됐어요</span>${r.pr.map(([a,t])=>`<div class="p"><span class="chip like">${esc(A[a][0])}</span><span class="arrow">→</span>${esc(t)}</div>`).join('')}</div>`:''}</div><div class="act"><button class="btn sec" data-job="${r.j}">이 직업으로 과목 보기</button></div></article>`}).join(''):`<div class="panel empty" style="margin-top:16px">반영할 활동이 없어요. 칩을 다시 켜 주세요.</div>`}
- <div class="foot">${ICON.info}<span>지금 결과는 활동 문구의 글자 유사도로 계산한 임시 추천이에요. 최종 유사도 계산을 연결하면 순위가 달라질 수 있어요.</span></div>
+ <div class="foot">${ICON.info}<span>${SIM_METHOD==='lexical-placeholder'?'지금 결과는 활동 문구의 글자 유사도로 계산한 임시 추천이에요. 최종 유사도 계산을 연결하면 순위가 달라질 수 있어요.':'수업 활동과 직업 활동 문장의 의미가 얼마나 비슷한지(BGE-M3)로 찾았어요. 잘 맞을 확률이 아니라 비슷한 정도예요.'}</span></div>
  <p style="margin-top:16px;color:var(--sub)">마음에 드는 직업이 없나요? <button class="lnk" id="redo">선택 다시 하기</button></p>`;
  document.querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{const a=+b.dataset.off;S.off.has(a)?S.off.delete(a):S.off.add(a);jobs()});
  document.querySelectorAll('[data-job]').forEach(b=>b.onclick=()=>{S.job=+b.dataset.job;go('courses')});
