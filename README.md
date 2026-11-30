@@ -29,7 +29,7 @@ scripts/build_data.py   data/*.json 을 다시 만드는 스크립트
 
 ## 프론트 복사본
 
-유사도 연결 전 상태를 `frontend-copy/` 폴더에 그대로 남겨 뒀어요. 주소: https://leemarie30.github.io/CtoC-Service-Course-to-Career-/frontend-copy/ (태그 `frontend-v1`과 같은 시점)
+유사도 연결 전 상태를 `frontend-copy/` 폴더에 그대로 남겨 뒀어요. 주소: https://leemarie30.github.io/CtoC-Service-Course-to-Career-/frontend-copy/
 
 ## 로컬에서 실행하기
 
