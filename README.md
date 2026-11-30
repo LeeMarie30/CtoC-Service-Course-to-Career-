@@ -21,7 +21,7 @@ css/style.css           디자인 토큰과 모든 스타일 (다크 테마, 반
 js/app.js               화면 그리기, 상태 관리, 추천 계산
 data/catalog.json       학과 · 과목 · 활동 (강의계획서 활동사전)
 data/jobs.json          커리어넷 직업 552개와 직업 활동
-data/similarity.json    활동 ↔ 직업 유사도 (노트북 결과로 교체)
+data/similarity.json    활동 ↔ 직업 유사도 (BGE-M3 노트북 결과)
 data/mascots.json       수룡이 이미지 경로 (공통 15종, 학과 70종)
 assets/                 성신 로고, 수룡이 일러스트(webp)
 scripts/ctoc_data.py    엑셀 → catalog/jobs 변환 규칙 (웹 번호를 정하는 규칙)
@@ -46,6 +46,17 @@ python -m http.server 8000
 ## GitHub Pages로 공개하기
 
 저장소 **Settings → Pages → Branch: `main` / `(root)`** 를 선택하고 저장하면 몇 분 뒤 `https://leemarie30.github.io/CtoC-Service-Course-to-Career-/` 에서 열려요.
+
+## 지금 연결된 유사도
+
+| 항목 | 값 |
+|---|---|
+| 방식 | B_맥락 (맥락 비중 0.5, 직업 소개 비중 0.15) |
+| 계산 | BGE-M3, 코랩 2026-11-30 16:18 |
+| 학기 | 2026-2 강의계획서 ↔ 커리어넷 |
+| 상태 | 교수님 크리틱 전 임시 선택. A, B, C 비교 검토 후 다시 연결 예정 |
+
+방식을 바꿀 때는 같은 ZIP으로 `--variant`만 바꿔 다시 실행하면 돼요 (코랩 재실행 불필요).
 
 ## 데이터 형식 (코랩 결과로 교체할 때)
 
