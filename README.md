@@ -27,6 +27,10 @@ assets/                 성신 로고, 수룡이 일러스트(webp)
 scripts/build_data.py   data/*.json 을 다시 만드는 스크립트
 ```
 
+## 프론트 복사본
+
+유사도 연결 전 상태를 `frontend-copy/` 폴더에 그대로 남겨 뒀어요. 주소: https://leemarie30.github.io/CtoC-Service-Course-to-Career-/frontend-copy/ (태그 `frontend-v1`과 같은 시점)
+
 ## 로컬에서 실행하기
 
 JSON 파일을 불러오기 때문에 파일을 더블클릭하면 열리지 않아요. 아래처럼 간단한 서버로 열어 주세요.
