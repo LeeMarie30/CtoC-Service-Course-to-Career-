@@ -24,7 +24,8 @@ data/jobs.json          커리어넷 직업 552개와 직업 활동
 data/similarity.json    활동 ↔ 직업 유사도 (노트북 결과로 교체)
 data/mascots.json       수룡이 이미지 경로 (공통 15종, 학과 70종)
 assets/                 성신 로고, 수룡이 일러스트(webp)
-scripts/ctoc_data.py    엑셀 → catalog/jobs 변환 규칙, 커리어넷 엑셀 읽기 (스크립트와 노트북이 같이 씀)
+scripts/ctoc_data.py    엑셀 → catalog/jobs 변환 규칙 (웹 번호를 정하는 규칙)
+scripts/connect_similarity.py   노트북 결과 → data/similarity.json (웹 번호에 맞추기)
 scripts/build_data.py   data/*.json 을 다시 만드는 스크립트 (유사도는 임시 글자 유사도)
 notebooks/CtoC_BGE-M3_유사도.ipynb   BGE-M3 유사도 계산 (코랩) → data/similarity.json
 ```
@@ -62,14 +63,22 @@ python -m http.server 8000
 - `method` 가 `lexical-placeholder` 면 임시 글자 유사도예요. 결과 화면 아래 안내 문구도 이 값에 따라 바뀌어요.
 - 데이터 파일은 `no-cache` 로 불러와서, 파일만 바꿔 올려도 새로고침하면 바로 반영돼요.
 
-### 노트북 돌리는 법 (v2)
+### 유사도 계산 → 웹 연결 (두 단계)
+**1단계: 노트북 (엑셀만 있으면 돼요, 깃허브와 무관)**
 1. 코랩에서 `notebooks/CtoC_BGE-M3_유사도.ipynb` 열기 → 런타임 유형 **T4 GPU**
-2. 3번 칸에서 엑셀 업로드: **2026-2 강의계획서 활동사전**, **커리어넷 직업활동사전** (필수), 2026-1 활동사전 (선택)
-3. 4번 칸에서 두 엑셀이 웹의 `catalog.json`, `jobs.json`과 같은지 확인 (다르면 새 파일도 함께 저장돼요)
-4. 7번 칸에서 계산 방식 A(기존), B(맥락), C(맥락+직업 소개)를 학과별로 비교 → 1번 칸 `SELECTED`로 고르기
-5. 8번 칸에서 ZIP 내려받기
-   - `data/similarity.json`: 저장소 `data/`에 올리는 파일
-   - `검토/CtoC_유사도_검토.xlsx`: 사람이 보는 엑셀이에요. 열 제목의 `[강의계획서]`, `[커리어넷]`, `[계산]`, `[검토]`와 머리글 색으로 출처를 구분해요
+2. 2번 칸에서 엑셀 업로드: 2026-2 강의계획서 활동사전, 커리어넷 직업활동사전 (필수), 2026-1 활동사전 (선택)
+3. 6번 칸에서 계산 방식 A(기존), B(맥락), C(맥락+직업 소개)를 학과별로 비교
+4. 7번 칸에서 ZIP 내려받기
+   - `검토/CtoC_유사도_검토.xlsx`: 사람이 보는 엑셀. 열 제목의 `[강의계획서]`, `[커리어넷]`, `[계산]`, `[검토]`와 머리글 색으로 출처를 구분
+   - `결과/matches.csv`, `결과/manifest.json`: 엑셀 `활동ID`, `job_cd` 기준 결과 (세 방식 모두)
+
+**2단계: 웹 번호에 맞추기**
+```bash
+python scripts/connect_similarity.py <결과 ZIP> <2026-2 활동사전.xlsx> --variant B_맥락
+# 2026-1: python scripts/connect_similarity.py <결과 ZIP> <2026-1 활동사전.xlsx> --semester 2026-1
+```
+- 엑셀로 만든 활동 목록이 `data/catalog.json`과, 노트북의 직업 목록이 `data/jobs.json`과 같은지 확인한 뒤 `data/similarity.json`을 써요. 다르면 아무것도 쓰지 않고 멈춰요.
+- 웹은 활동과 직업을 번호로 알아보기 때문에, 번호 맞추기는 `scripts/ctoc_data.py`(웹 데이터를 만든 규칙)로 해요.
 
 ### `data/catalog.json`
 
