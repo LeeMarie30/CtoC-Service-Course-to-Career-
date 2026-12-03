@@ -21,8 +21,8 @@ const jo=(w,a,b)=>{w=String(w).trim();const ch=w.charCodeAt(w.length-1);let bat;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const M=n=>IMG.c[n]||IMG.c['기본'];
 const DM=d=>IMG.d[d]||M('기본');
-const GICON=['🔍','✏️','💬','🛠️','✨'],GBG=['var(--skysoft)','var(--psoft)','rgba(243,200,106,.14)','var(--mintsoft)','#2a2a31'];
-const GN=['조사 · 분석','기획 · 만들기','발표 · 협업','실습 · 연습','그 밖의 활동'];
+const GICON=['🔍','✏️','🛠️','🎤','💬','🧪'],GBG=['var(--skysoft)','var(--psoft)','var(--mintsoft)','rgba(255,140,170,.14)','rgba(243,200,106,.14)','rgba(140,200,255,.14)'];
+const GN=DATA.groups;
 const A=DATA.acts,C=DATA.courses,J=DATA.jobs;
 // inverse index job -> [[act,sim]]
 const JI=J.map(()=>[]);DATA.top.forEach((l,a)=>l.forEach(([j,s])=>JI[j].push([a,s])));
@@ -255,7 +255,7 @@ function plan(){const P=S.plan;const job=P.length?P.at(-1).job:(S.job!=null?J[S.
  $('#more').onclick=()=>go(S.job!=null?'jobs':'home');
 }
 /* ---------- drawer */
-function openDrawer(i){const c=C[i];const by={};c.a.forEach(([a,w])=>(by[A[a][1]] ||= []).push([a,w]));
+function openDrawer(i){const c=C[i];const by={};c.a.forEach(([a,w,g])=>(by[g??A[a][1]] ||= []).push([a,w]));
  const liked=S.view==='liked';const on=liked?S.liked.has(i):!!S.dis[i];
  $('#drawer').innerHTML=`<div class="bd"><div class="row" style="align-items:center"><span class="tag" style="flex:none">${esc(DATA.depts[c.d])}</span><span class="chip mut" style="flex:none;margin-left:6px">${esc(c.t||'전공')}</span><span class="sp" style="flex:1"></span><button class="xbtn" id="dx" aria-label="닫기" style="color:var(--sub)">${ICON.x}</button></div>
  <h2 style="font-size:24px;margin:18px 0 2px">${esc(c.n)}</h2><p class="lead" style="font-size:14px">이 수업에서는 이런 활동을 해요</p>
