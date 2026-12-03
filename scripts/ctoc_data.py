@@ -33,9 +33,9 @@ def clean_obj(o):
     if not isinstance(o, str) or not o.strip():
         return ''
     o = o.split(' - ')[-1].split(':')[-1].strip()
-    o = re.sub(r'^[\d\s\.\)\(:;,-]+', '', o)
+    o = re.sub(r'^(?:[\d\.\)\(:;,-]+(?:\s+|$)|[\s\.\)\(:;,-]+)+', '', o)  # 앞 번호만 빼요. 3D, 12주처럼 글자에 붙은 숫자는 남겨요
     o = re.sub(r'\s*(및|과|와)$', '', o).strip()
-    o = re.sub(r'^\d+차\s*', '', o)
+    o = re.sub(r'^\d+차\s+', '', o)
     return o
 
 
@@ -57,7 +57,12 @@ def friendly(o, v):
         while len(' '.join(w)) > 24 and len(w) > 2:
             w = w[1:]
         base = ' '.join(w)
-    return base
+    # 화면 문구만 다듬기 (유사도 계산 문구는 그대로): '분석 분석하기' → '분석하기', 앞에 남은 조사 빼기
+    base = re.sub(r'^(\S+) \1(하기|기)$', r'\1\2', base)
+    w = base.split(' ')
+    while len(w) > 1 and w[0] in ('과', '와', '의', '을', '를', '에', '및', '등', '이', '가'):
+        w = w[1:]
+    return ' '.join(w)
 
 
 def group(v, o):
