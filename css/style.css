@@ -18,7 +18,7 @@ img{display:block}
 /* header */
 .hdr{position:sticky;top:0;z-index:30;background:rgba(20,20,23,.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 .hdr .in{height:64px;display:flex;align-items:center;gap:14px;max-width:1280px;margin:0 auto;padding:0 32px}
-.logo{height:24px;cursor:pointer;filter:brightness(1.25)}
+.logo{height:24px;cursor:pointer;filter:brightness(0) invert(1)}
 .vbar{width:1px;height:16px;background:var(--line2)}
 .svc{font-size:15px;cursor:pointer;white-space:nowrap}.svc b{font-weight:700}
 .sp{flex:1}
