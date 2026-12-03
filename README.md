@@ -20,14 +20,16 @@ index.html              화면 뼈대 (헤더, 하단 바, 드로어)
 css/style.css           디자인 토큰과 모든 스타일 (다크 테마, 반응형)
 js/app.js               화면 그리기, 상태 관리, 추천 계산
 data/catalog.json       학과 · 과목 · 활동 (강의계획서 활동사전)
-data/jobs.json          커리어넷 직업 552개와 직업 활동
-data/similarity.json    활동 ↔ 직업 유사도 (BGE-M3 노트북 결과)
+data/jobs.json          커리어넷 직업 552개와 직업 활동, 관련 직업(r)
+data/similarity.json    활동 ↔ 직업 유사도 (KURE-v1 노트북 결과)
 data/mascots.json       수룡이 이미지 경로 (공통 15종, 학과 70종)
 assets/                 성신 로고, 수룡이 일러스트(webp)
 scripts/ctoc_data.py    엑셀 → catalog/jobs 변환 규칙 (웹 번호를 정하는 규칙)
 scripts/connect_similarity.py   노트북 결과 → data/similarity.json (웹 번호에 맞추기)
+scripts/add_related_jobs.py     커리어넷 직업목록의 관련직업 열 → data/jobs.json
 scripts/build_data.py   data/*.json 을 다시 만드는 스크립트 (유사도는 임시 글자 유사도)
-notebooks/CtoC_BGE-M3_유사도.ipynb   BGE-M3 유사도 계산 (코랩) → data/similarity.json
+notebooks/CtoC_KURE-v1_유사도.ipynb  KURE-v1 유사도 계산 (코랩) → data/similarity.json (지금 쓰는 노트북)
+notebooks/CtoC_BGE-M3_유사도.ipynb   BGE-M3 유사도 계산 (비교용으로 남겨 둠)
 ```
 
 ## 프론트 복사본
@@ -52,18 +54,18 @@ python -m http.server 8000
 | 항목 | 값 |
 |---|---|
 | 방식 | B_맥락 (맥락 비중 0.5, 직업 소개 비중 0.15) |
-| 계산 | BGE-M3, 코랩 2026-11-30 16:18 |
-| 학기 | 2026-2 강의계획서 ↔ 커리어넷 |
-| 상태 | 교수님 크리틱 전 임시 선택. A, B, C 비교 검토 후 다시 연결 예정 |
+| 계산 | KURE-v1 (nlpai-lab/KURE-v1), 코랩 2026-12-03 23:36 (UTC) |
+| 학기 | 2026-2 강의계획서(사람이 검수한 최종 활동사전) ↔ 커리어넷 |
+| 상태 | 12/1 교수님 크리틱 반영. 강의 추천은 2026-2 개설 과목 기준 예시이고, 2026-1 강의계획서 연결은 다음 단계 |
 
 방식을 바꿀 때는 같은 ZIP으로 `--variant`만 바꿔 다시 실행하면 돼요 (코랩 재실행 불필요).
 
 ## 데이터 형식 (코랩 결과로 교체할 때)
 
-### `data/similarity.json` ← `notebooks/CtoC_BGE-M3_유사도.ipynb` 결과로 이 파일만 바꾸면 돼요
+### `data/similarity.json` ← `notebooks/CtoC_KURE-v1_유사도.ipynb` 결과로 이 파일만 바꾸면 돼요
 
 ```json
-{ "method": "bge-m3", "model": "BAAI/bge-m3", "params": {...}, "calibration": {...},
+{ "method": "kure-v1", "model": "nlpai-lab/KURE-v1", "params": {...}, "calibration": {...},
   "top": [ [[직업번호, 점수(1~100), 직업활동번호], ...], ... ] }
 ```
 
@@ -76,7 +78,7 @@ python -m http.server 8000
 
 ### 유사도 계산 → 웹 연결 (두 단계)
 **1단계: 노트북 (엑셀만 있으면 돼요, 깃허브와 무관)**
-1. 코랩에서 `notebooks/CtoC_BGE-M3_유사도.ipynb` 열기 → 런타임 유형 **T4 GPU**
+1. 코랩에서 `notebooks/CtoC_KURE-v1_유사도.ipynb` 열기 → 런타임 유형 **T4 GPU**
 2. 2번 칸에서 엑셀 업로드: 2026-2 강의계획서 활동사전, 커리어넷 직업활동사전 (필수), 2026-1 활동사전 (선택)
 3. 6번 칸에서 계산 방식 A(기존), B(맥락), C(맥락+직업 소개)를 학과별로 비교
 4. 7번 칸에서 ZIP 내려받기
@@ -85,9 +87,10 @@ python -m http.server 8000
 
 **2단계: 웹 번호에 맞추기**
 ```bash
-python scripts/connect_similarity.py <결과 ZIP> <2026-2 활동사전.xlsx> --variant B_맥락
+python scripts/connect_similarity.py <결과 ZIP> <2026-2 활동사전.xlsx> --variant B_맥락 --update-catalog
 # 2026-1: python scripts/connect_similarity.py <결과 ZIP> <2026-1 활동사전.xlsx> --semester 2026-1
 ```
+- `--update-catalog`: 검수한 최종 활동사전처럼 엑셀이 바뀌었을 때 `data/catalog.json`도 그 엑셀로 함께 새로 써요. 빼면 아래처럼 확인만 해요.
 - 엑셀로 만든 활동 목록이 `data/catalog.json`과, 노트북의 직업 목록이 `data/jobs.json`과 같은지 확인한 뒤 `data/similarity.json`을 써요. 다르면 아무것도 쓰지 않고 멈춰요.
 - 웹은 활동과 직업을 번호로 알아보기 때문에, 번호 맞추기는 `scripts/ctoc_data.py`(웹 데이터를 만든 규칙)로 해요.
 

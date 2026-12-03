@@ -19,6 +19,9 @@ G = [('조사·분석', ['분석', '조사', '연구', '관찰', '측정', '평�
      ('발표·협업', ['발표', '토론', '토의', '협업', '공유', '소통', '피드백', '인터뷰', '상담', '교육', '가르', '설득', '홍보', '협력', '소개']),
      ('실습·연습', ['실습', '연습', '실시', '수행', '실행', '실기', '연주', '훈련', '시연', '공연', '운동', '측정'])]
 GROUP_NAMES = [g for g, _ in G] + ['기타']
+# 검수한 최종 활동사전(과목별_활동집계에 '카테고리' 열이 있는 엑셀)을 쓰면 아래 6개로 묶어요.
+# 같은 활동도 학과 계열에 따라 카테고리가 다를 수 있어서, 과목별로 따로 저장해요.
+CATEGORIES = ['탐구하고 분석하기', '기획하고 설계하기', '만들고 쓰기', '표현하고 공연하기', '발표하고 소통하기', '실습하고 연습하기']
 
 
 def stem(v):
@@ -30,9 +33,9 @@ def clean_obj(o):
     if not isinstance(o, str) or not o.strip():
         return ''
     o = o.split(' - ')[-1].split(':')[-1].strip()
-    o = re.sub(r'^[\d\s\.\)\(:;,-]+', '', o)
+    o = re.sub(r'^(?:[\d\.\)\(:;,-]+(?:\s+|$)|[\s\.\)\(:;,-]+)+', '', o)  # 앞 번호만 빼요. 3D, 12주처럼 글자에 붙은 숫자는 남겨요
     o = re.sub(r'\s*(및|과|와)$', '', o).strip()
-    o = re.sub(r'^\d+차\s*', '', o)
+    o = re.sub(r'^\d+차\s+', '', o)
     return o
 
 
@@ -54,7 +57,12 @@ def friendly(o, v):
         while len(' '.join(w)) > 24 and len(w) > 2:
             w = w[1:]
         base = ' '.join(w)
-    return base
+    # 화면 문구만 다듬기 (유사도 계산 문구는 그대로): '분석 분석하기' → '분석하기', 앞에 남은 조사 빼기
+    base = re.sub(r'^(\S+) \1(하기|기)$', r'\1\2', base)
+    w = base.split(' ')
+    while len(w) > 1 and w[0] in ('과', '와', '의', '을', '를', '에', '및', '등', '이', '가'):
+        w = w[1:]
+    return ' '.join(w)
 
 
 def group(v, o):
@@ -81,6 +89,8 @@ def build_catalog(xlsx, version='2026-2'):
     acts = []
     meta = []
     akey = {}
+    use_cat = '카테고리' in A.columns
+    act_cat = __import__('collections').defaultdict(Counter)
     for _, r in A.iterrows():
         ci = ckey.get(r['과목키'])
         if ci is None:
@@ -98,16 +108,24 @@ def build_catalog(xlsx, version='2026-2'):
         wk = r['근거주차목록']
         wk = '' if not isinstance(wk, str) and (wk != wk) else str(wk)
         if ai not in [x[0] for x in courses[ci]['a']]:
-            courses[ci]['a'].append([ai, wk.replace('.0', '')])
+            if use_cat:
+                gi = CATEGORIES.index(r['카테고리'])
+                act_cat[ai][gi] += 1
+                courses[ci]['a'].append([ai, wk.replace('.0', ''), gi])
+            else:
+                courses[ci]['a'].append([ai, wk.replace('.0', '')])
     dtop = []
     for di, _ in enumerate(depts):
         cnt = Counter()
         for c in courses:
             if c['d'] == di:
-                for ai, _ in c['a']:
+                for ai, *_ in c['a']:
                     cnt[ai] += 1
         dtop.append([a for a, _ in cnt.most_common(12)])
-    catalog = {'version': version, 'depts': depts, 'groups': GROUP_NAMES, 'courses': courses, 'acts': acts, 'deptTopActs': dtop}
+    if use_cat:
+        for ai, cnt in act_cat.items():
+            acts[ai][1] = cnt.most_common(1)[0][0]
+    catalog = {'version': version, 'depts': depts, 'groups': CATEGORIES if use_cat else GROUP_NAMES, 'courses': courses, 'acts': acts, 'deptTopActs': dtop}
     return catalog, meta
 
 

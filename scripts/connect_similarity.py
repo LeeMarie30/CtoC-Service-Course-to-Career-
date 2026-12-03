@@ -51,6 +51,7 @@ def main():
     ap.add_argument('xlsx')
     ap.add_argument('--variant', default=None, help='A_기존 / B_맥락 / C_맥락+직업소개 (기본: 노트북의 SELECTED)')
     ap.add_argument('--semester', default='2026-2')
+    ap.add_argument('--update-catalog', action='store_true', help='엑셀(검수한 최종 활동사전)이 바뀌었을 때 data/catalog.json 도 이 엑셀로 새로 써요')
     a = ap.parse_args()
 
     manifest, M = read_result(a.result)
@@ -62,7 +63,7 @@ def main():
     cat, meta = build_catalog(a.xlsx, a.semester)
     if a.semester == '2026-2':
         repo_cat = open(os.path.join(ROOT, 'data', 'catalog.json'), encoding='utf-8').read().strip()
-        if dumps(cat) != repo_cat:
+        if dumps(cat) != repo_cat and not a.update_catalog:
             sys.exit('이 엑셀로 만든 catalog 가 data/catalog.json 과 달라요. 엑셀이 바뀌었다면 build_data.py 로 웹 데이터를 먼저 다시 만들어 주세요.')
     A = pd.read_excel(a.xlsx, '과목별_활동집계', dtype=str).fillna('')
     key2id = {}
@@ -95,13 +96,13 @@ def main():
         sys.exit(f'활동ID를 못 찾은 활동이 {missing}개 있어요.')
 
     v = manifest['variants'][variant]
-    out = {'method': 'bge-m3', 'model': manifest['model'], 'variant': variant, 'version': a.semester,
+    out = {'method': 'kure-v1' if 'KURE' in manifest['model'] else 'bge-m3', 'model': manifest['model'], 'variant': variant, 'version': a.semester,
            'created': manifest['created'], 'params': {**manifest['params'], 'CONTEXT_W': v['CONTEXT_W'], 'PROFILE_W': v['PROFILE_W']},
            'calibration': v['calibration'],
-           'note': '수업 활동과 직업 활동 문장의 의미 유사도(BGE-M3 코사인)를 0~100으로 맞춘 값이에요. 적합할 확률이 아니에요. 형식: top[활동번호] = [[직업번호, 점수, 직업활동번호], ...]',
+           'note': f'수업 활동과 직업 활동 문장의 의미 유사도({manifest["model"]} 코사인)를 0~100으로 맞춘 값이에요. 적합할 확률이 아니에요. 형식: top[활동번호] = [[직업번호, 점수, 직업활동번호], ...]',
            'top': top}
     suffix = '' if a.semester == '2026-2' else '_' + a.semester.replace('-', '_')
-    if suffix:
+    if suffix or a.update_catalog:
         open(os.path.join(ROOT, 'data', f'catalog{suffix}.json'), 'w', encoding='utf-8').write(dumps(cat))
     open(os.path.join(ROOT, 'data', f'similarity{suffix}.json'), 'w', encoding='utf-8').write(dumps(out))
     n = sum(1 for t in top if t)
