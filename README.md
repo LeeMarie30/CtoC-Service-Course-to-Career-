@@ -27,6 +27,7 @@ assets/                 성신 로고, 수룡이 일러스트(webp)
 scripts/ctoc_data.py    엑셀 → catalog/jobs 변환 규칙 (웹 번호를 정하는 규칙)
 scripts/connect_similarity.py   노트북 결과 → data/similarity.json (웹 번호에 맞추기)
 scripts/add_related_jobs.py     커리어넷 직업목록의 관련직업 열 → data/jobs.json
+scripts/build_jobs_from_excel.py 커리어넷 엑셀(원본 또는 검수한 최종본) → data/jobs.json (관련 직업 포함)
 scripts/build_data.py   data/*.json 을 다시 만드는 스크립트 (유사도는 임시 글자 유사도)
 notebooks/CtoC_KURE-v1_유사도.ipynb  KURE-v1 유사도 계산 (코랩) → data/similarity.json (지금 쓰는 노트북)
 notebooks/CtoC_BGE-M3_유사도.ipynb   BGE-M3 유사도 계산 (비교용으로 남겨 둠)
@@ -79,7 +80,8 @@ python -m http.server 8000
 ### 유사도 계산 → 웹 연결 (두 단계)
 **1단계: 노트북 (엑셀만 있으면 돼요, 깃허브와 무관)**
 1. 코랩에서 `notebooks/CtoC_KURE-v1_유사도.ipynb` 열기 → 런타임 유형 **T4 GPU**
-2. 2번 칸에서 엑셀 업로드: 2026-2 강의계획서 활동사전, 커리어넷 직업활동사전 (필수), 2026-1 활동사전 (선택)
+2. 2번 칸에서 엑셀 업로드: 2026-2 강의계획서 활동사전 최종, 커리어넷 직업활동사전 최종 (필수), 2026-1 활동사전 (선택)
+   - 두 최종 엑셀에는 `매칭권장` 열(Y/보조)이 있어요. 보조인 수업 활동은 점수 ×0.8(`AUX_DAMP`), 보조인 직업 활동은 유사도 −0.03(`JOB_AUX_PEN`)
 3. 6번 칸에서 계산 방식 A(기존), B(맥락), C(맥락+직업 소개)를 학과별로 비교
 4. 7번 칸에서 ZIP 내려받기
    - `검토/CtoC_유사도_검토.xlsx`: 사람이 보는 엑셀. 열 제목의 `[강의계획서]`, `[커리어넷]`, `[계산]`, `[검토]`와 머리글 색으로 출처를 구분
@@ -87,6 +89,8 @@ python -m http.server 8000
 
 **2단계: 웹 번호에 맞추기**
 ```bash
+# 커리어넷 엑셀을 바꿨다면(검수한 최종본 등) 먼저 직업 데이터를 그 엑셀로 다시 만들어요
+python scripts/build_jobs_from_excel.py <커리어넷_직업활동사전_최종.xlsx>
 python scripts/connect_similarity.py <결과 ZIP> <2026-2 활동사전.xlsx> --variant B_맥락 --update-catalog
 # 2026-1: python scripts/connect_similarity.py <결과 ZIP> <2026-1 활동사전.xlsx> --semester 2026-1
 ```
