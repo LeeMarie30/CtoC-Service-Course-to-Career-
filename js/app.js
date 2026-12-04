@@ -274,10 +274,11 @@ function plan(){const P=S.plan;const js=[...new Set(P.map(p=>p.job).filter(Boole
  $('#app').innerHTML=`<section class="phero"><div><div class="k">나의 수강 계획</div><h1>${P.length?`${job?esc(job)+jo(job,'을','를')+' 향해<br>':''}다음 학기 ${P.length}과목을 담았어요`:'아직 담은 과목이 없어요'}</h1></div><img src="${M('학사모와학위증')}" alt="학사모를 쓴 수룡이"></section>
  <div class="plan"><div class="panel" style="padding:6px 24px">${P.length?P.map((p,k)=>{const c=C[p.i];return `<div class="prow"><div><div class="chips"><span class="tag">${esc(DATA.depts[c.d])}</span><span class="chip mut">${esc(c.t||'전공')}</span></div><h3>${esc(c.n)}</h3><p>${p.job?`${esc(p.job)} 추천<i class="sep"></i>`:''}${p.acts.map(a=>esc(A[a][0])).join(', ')}</p></div><button class="xbtn" data-rm="${k}" aria-label="계획에서 빼기" style="color:var(--sub)">${ICON.x}</button></div>`}).join(''):`<div class="ph"><img src="${M('고민')}" alt=""><p>직업 결과에서 과목을 담아 보세요</p></div>`}</div>
  <div style="display:flex;flex-direction:column;gap:14px">${acts.length?`<div class="panel"><b>이 계획으로 해 볼 수 있는 활동</b><div class="chips" style="margin-top:12px">${acts.map(a=>`<span class="chip">${esc(A[a][0])}</span>`).join('')}</div></div>`:''}
- <button class="btn pri" id="save" ${P.length?'':'disabled'}>계획 저장하기</button><button class="btn sec" id="more">다른 직업도 살펴보기</button></div></div>
+ <button class="btn pri" id="save" ${P.length?'':'disabled'}>계획 저장하기</button><button class="btn sec" id="more">다른 직업도 살펴보기</button>
+ ${js.length?`<div class="panel pjobs"><b>강의를 추천한 직업</b><div class="chips">${js.map(n=>{const k=P.filter(p=>p.job===n).length;return `<span class="chip jtag">${esc(n)}<em>${k}</em></span>`}).join('')}</div></div>`:''}</div></div>
  <div class="foot">${ICON.info}<span>2026년 2학기 개설 과목 기준이에요. 다음 학기 개설 여부는 수강신청 시스템에서 직접 확인해 주세요 :)</span></div>`;
  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{P.splice(+b.dataset.rm,1);store.set(PLAN_KEY,P);render()});
- $('#save').onclick=()=>{const txt='나의 수강 계획 (CtoC)\n'+(job?`관심 직업: ${job}\n`:'')+P.map(p=>`- ${C[p.i].n} [${DATA.depts[C[p.i].d]}, ${C[p.i].t}]`).join('\n');
+ $('#save').onclick=()=>{const txt='나의 수강 계획 (CtoC)\n'+(js.length?`관심 직업: ${js.join(', ')}\n`:'')+P.map(p=>`- ${C[p.i].n} [${DATA.depts[C[p.i].d]}, ${C[p.i].t}]`).join('\n');
   try{const u=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));const a=document.createElement('a');a.href=u;a.download='나의_수강계획.txt';a.click();setTimeout(()=>URL.revokeObjectURL(u),500);toast('수강 계획을 저장했어요')}catch(e){navigator.clipboard?.writeText(txt);toast('수강 계획을 복사했어요')}};
  $('#more').onclick=()=>go(S.liked.size||Object.keys(S.t2).length?'jobs':'home');
 }
