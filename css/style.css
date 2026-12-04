@@ -318,8 +318,7 @@ section.multi .rc h2{font-size:18px;color:var(--ink)}
 .pjobs{padding:18px 20px}
 .pjobs b{font-size:14px;color:var(--sub);font-weight:600}
 .pjobs .chips{margin-top:10px;gap:6px}
-.chip.jtag{font-size:12.5px;padding:4px 6px 4px 11px;background:#24232b;color:var(--ink);border:1px solid var(--line)}
-.chip.jtag em{font-style:normal;font-size:11px;font-weight:700;color:var(--p);background:#2b2840;border-radius:999px;min-width:18px;height:18px;display:inline-grid;place-items:center;margin-left:6px;padding:0 5px}
+.chip.jtag{font-size:12.5px;padding:5px 12px;background:#24232b;color:var(--ink);border:1px solid var(--line)}
 @media (max-width:980px){.two.jl{grid-template-columns:1fr}.mine .ml{max-height:none}}
 @media (max-width:760px){
  ol.crs li{flex-wrap:wrap;padding:14px}
