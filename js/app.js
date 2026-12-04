@@ -28,7 +28,7 @@ const A=DATA.acts,C=DATA.courses,J=DATA.jobs;
 const JI=J.map(()=>[]);DATA.top.forEach((l,a)=>l.forEach(([j,s])=>JI[j].push([a,s])));
 const simOf=(a,j)=>{const l=DATA.top[a];for(const x of l)if(x[0]===j)return x[1];return 0};
 const jobAct=(a,j)=>{for(const x of DATA.top[a])if(x[0]===j)return J[j].a[x[2]]||'';return ''};
-const PLAN_KEY='ctoc_plan_2026-2_kure'; // 과목 번호가 바뀌면 키도 바꿔요(예전 저장본이 다른 과목을 가리키지 않게)
+const PLAN_KEY='ctoc_plan_2026-2_kure_1204'; // 과목 번호가 바뀌면 키도 바꿔요(예전 저장본이 다른 과목을 가리키지 않게)
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const S={view:'home',track:1,dept:null,q:'',liked:new Set(),dis:{},disFocus:null,t2:{},t2Focus:null,off:new Set(),job:null,taken:new Set(),plan:store.get(PLAN_KEY,[]).filter(p=>p&&C[p.i])};
 const courseIdx=d=>C.map((c,i)=>[c,i]).filter(([c])=>c.d===d).map(([,i])=>i);
