@@ -1,7 +1,7 @@
 # CtoC · 과목에서 찾은 진로 (Course to Career)
 
 내가 들었던 수업에서 **직접 해 본 활동**을 바탕으로, 그 활동을 하는 직업과 다음 학기에 들을 과목을 추천하는 웹 서비스입니다.
-성신여자대학교 2026-2 강의계획서와 커리어넷 직업 정보를 사용합니다.
+성신여자대학교 2026-1, 2026-2 강의계획서와 커리어넷 직업 정보를 사용합니다.
 
 - 디자인: Figma「과목에서 찾은 진로 · 다크 에디션」
 - 구성: 빌드 도구 없이 HTML + CSS + JavaScript(모듈)로 동작해요. GitHub Pages에 그대로 올릴 수 있어요.
@@ -21,7 +21,8 @@ css/style.css           디자인 토큰과 모든 스타일 (다크 테마, 반
 js/app.js               화면 그리기, 상태 관리, 추천 계산
 data/catalog.json       학과 · 과목 · 활동 (강의계획서 활동사전)
 data/jobs.json          커리어넷 직업 552개와 직업 활동, 관련 직업(r)
-data/similarity.json    활동 ↔ 직업 유사도 (KURE-v1 노트북 결과)
+data/similarity.json    활동 ↔ 직업 유사도 (KURE-v1 노트북 결과, 2026-2)
+data/catalog_2026_1.json, data/similarity_2026_1.json  2026-1 수업과 유사도
 data/mascots.json       수룡이 이미지 경로 (공통 15종, 학과 70종)
 assets/                 성신 로고, 수룡이 일러스트(webp)
 scripts/ctoc_data.py    엑셀 → catalog/jobs 변환 규칙 (웹 번호를 정하는 규칙)
@@ -29,7 +30,9 @@ scripts/connect_similarity.py   노트북 결과 → data/similarity.json (웹 �
 scripts/add_related_jobs.py     커리어넷 직업목록의 관련직업 열 → data/jobs.json
 scripts/build_jobs_from_excel.py 커리어넷 엑셀(원본 또는 검수한 최종본) → data/jobs.json (관련 직업 포함)
 scripts/build_data.py   data/*.json 을 다시 만드는 스크립트 (유사도는 임시 글자 유사도)
-notebooks/CtoC_KURE-v1_유사도.ipynb  KURE-v1 유사도 계산 (코랩) → data/similarity.json (지금 쓰는 노트북)
+notebooks/CtoC_KURE-v1_유사도.ipynb  KURE-v1 유사도 계산 (코랩) → data/similarity.json (2026-2)
+notebooks/CtoC_KURE-v1_유사도_2026-1.ipynb  같은 계산, 2026-1 → data/similarity_2026_1.json
+notebooks/CtoC_2026-1_강의계획서_활동사전.ipynb  2026-1 강의계획서 JSON → 활동사전 최종 (2026-2 검수 규칙 자동 적용)
 notebooks/CtoC_BGE-M3_유사도.ipynb   BGE-M3 유사도 계산 (비교용으로 남겨 둠)
 ```
 
@@ -55,9 +58,9 @@ python -m http.server 8000
 | 항목 | 값 |
 |---|---|
 | 방식 | B_맥락 (맥락 비중 0.5, 직업 소개 비중 0.15) |
-| 계산 | KURE-v1 (nlpai-lab/KURE-v1), 코랩 2026-12-04 00:17 (UTC), 직업 활동 보조 감점 JOB_AUX_PEN 0.03 |
-| 학기 | 2026-2 강의계획서 최종 활동사전 ↔ 커리어넷 직업활동사전 최종 (둘 다 사람이 검수) |
-| 2026-1 | `data/catalog_2026_1.json`, `data/similarity_2026_1.json` (`notebooks/CtoC_KURE-v1_유사도_2026-1.ipynb` 결과) |
+| 계산 | KURE-v1 (nlpai-lab/KURE-v1) B_맥락, 코랩 2026-12-04 08:04 (2026-2), 08:13 (2026-1) UTC, 직업 활동 보조 감점 JOB_AUX_PEN 0.03 |
+| 학기 | 2026-2, 2026-1 강의계획서 최종 활동사전 ↔ 커리어넷 직업활동사전 최종 (규칙 C1~C9 검수, C9는 두 학기 추천 결과로 다른 분야 수업을 끌어오는 직업 활동 147개 정리) |
+| 2026-1 | `data/catalog_2026_1.json`, `data/similarity_2026_1.json` (`notebooks/CtoC_KURE-v1_유사도_2026-1.ipynb` 결과). 규칙 6(여러 직업에 두루 붙는 막연한 활동 8개를 보조로)을 반영한 최종 활동사전으로 계산 |
 | 화면 | **수강한 과목이 있어요**: 2026-1 수업에서 좋았던/피하고 싶었던 수업을 골라 1학기 유사도로 직업을 찾고, 강의는 2026-2 개설 과목에서 추천해요. **아직 전공 수업을 듣지 못했어요**: 2026-2 수업 활동으로 찾아요. 2026-1 파일이 없으면 둘 다 2026-2로 동작해요 |
 
 방식을 바꿀 때는 같은 ZIP으로 `--variant`만 바꿔 다시 실행하면 돼요 (코랩 재실행 불필요).
