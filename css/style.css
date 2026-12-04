@@ -43,6 +43,8 @@ img{display:block}
 .chip.dis{background:var(--coralsoft);color:var(--coral);border:1px solid rgba(242,147,124,.35)}
 .chip.off{opacity:.38;text-decoration:line-through}
 button.chip{border:1px solid var(--line2);background:var(--card)}
+button.chip.more8{background:#26252d;color:var(--sub);border-color:var(--line2)}
+button.chip.more8:hover{color:var(--ink)}
 button.chip.sel{background:var(--p);color:#1b1730;border-color:var(--p);font-weight:700}
 button.chip.pick{background:var(--coralsoft);color:var(--coral);border-color:rgba(242,147,124,.5)}
 .tag{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:8px;background:var(--skysoft);color:#cfdcff;font-size:12px;font-weight:500}
