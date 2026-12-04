@@ -57,7 +57,8 @@ python -m http.server 8000
 | 방식 | B_맥락 (맥락 비중 0.5, 직업 소개 비중 0.15) |
 | 계산 | KURE-v1 (nlpai-lab/KURE-v1), 코랩 2026-12-04 00:17 (UTC), 직업 활동 보조 감점 JOB_AUX_PEN 0.03 |
 | 학기 | 2026-2 강의계획서 최종 활동사전 ↔ 커리어넷 직업활동사전 최종 (둘 다 사람이 검수) |
-| 상태 | 12/1 교수님 크리틱 반영. 강의 추천은 2026-2 개설 과목 기준 예시이고, 2026-1 강의계획서 연결은 다음 단계 |
+| 2026-1 | `data/catalog_2026_1.json`, `data/similarity_2026_1.json` (`notebooks/CtoC_KURE-v1_유사도_2026-1.ipynb` 결과) |
+| 화면 | **수강한 과목이 있어요**: 2026-1 수업에서 좋았던/피하고 싶었던 수업을 골라 1학기 유사도로 직업을 찾고, 강의는 2026-2 개설 과목에서 추천해요. **아직 전공 수업을 듣지 못했어요**: 2026-2 수업 활동으로 찾아요. 2026-1 파일이 없으면 둘 다 2026-2로 동작해요 |
 
 방식을 바꿀 때는 같은 ZIP으로 `--variant`만 바꿔 다시 실행하면 돼요 (코랩 재실행 불필요).
 
@@ -92,7 +93,8 @@ python -m http.server 8000
 # 커리어넷 엑셀을 바꿨다면(검수한 최종본 등) 먼저 직업 데이터를 그 엑셀로 다시 만들어요
 python scripts/build_jobs_from_excel.py <커리어넷_직업활동사전_최종.xlsx>
 python scripts/connect_similarity.py <결과 ZIP> <2026-2 활동사전.xlsx> --variant B_맥락 --update-catalog
-# 2026-1: python scripts/connect_similarity.py <결과 ZIP> <2026-1 활동사전.xlsx> --semester 2026-1
+# 2026-1: python scripts/connect_similarity.py <2026-1 결과 ZIP> <2026-1 활동사전 최종.xlsx> --semester 2026-1
+#         → data/catalog_2026_1.json, data/similarity_2026_1.json (1학기 활동사전: notebooks/CtoC_2026-1_강의계획서_활동사전.ipynb)
 ```
 - `--update-catalog`: 검수한 최종 활동사전처럼 엑셀이 바뀌었을 때 `data/catalog.json`도 그 엑셀로 함께 새로 써요. 빼면 아래처럼 확인만 해요.
 - 엑셀로 만든 활동 목록이 `data/catalog.json`과, 노트북의 직업 목록이 `data/jobs.json`과 같은지 확인한 뒤 `data/similarity.json`을 써요. 다르면 아무것도 쓰지 않고 멈춰요.

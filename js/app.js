@@ -5,11 +5,16 @@
 // ---- 데이터 불러오기 (data/*.json) ----
 // no-cache: 데이터 파일을 바꿔 올리면 브라우저가 바로 새 파일을 받아요(바뀌지 않았으면 저장본 사용)
 const loadJSON=f=>fetch(`data/${f}.json`,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(f);return r.json()});
-let cat,jobsData,sim,masc;
+let cat,jobsData,sim,masc,cat1=null,sim1=null;
 try{[cat,jobsData,sim,masc]=await Promise.all(['catalog','jobs','similarity','mascots'].map(loadJSON))}
 catch(e){document.getElementById('app').innerHTML='<p class="empty">데이터를 불러오지 못했어요. README의 “로컬에서 실행하기”를 확인해 주세요.</p>';throw e}
+// 2026-1(들은 수업) 데이터: 없으면 2026-2 데이터로 대신해요
+try{[cat1,sim1]=await Promise.all(['catalog_2026_1','similarity_2026_1'].map(loadJSON))}catch(e){cat1=sim1=null}
 const SIM_METHOD=sim.method||'';
-const DATA={depts:cat.depts,groups:cat.groups,courses:cat.courses,acts:cat.acts,dtop:cat.deptTopActs,jobs:jobsData.jobs,top:sim.top};
+const SEM=(c,s)=>({ver:c.version,depts:c.depts,courses:c.courses,acts:c.acts,dtop:c.deptTopActs,top:s.top});
+const D2=SEM(cat,sim),D1=cat1&&sim1?SEM(cat1,sim1):D2;
+// 입력(들은 수업, 고른 활동)은 IN, 추천 강의는 항상 2026-2(D2)
+const DATA={groups:cat.groups,jobs:jobsData.jobs,depts:D2.depts,dtop:D2.dtop,top:D2.top};
 const IMG={c:masc.common,d:masc.dept};
 const $=s=>document.querySelector(s);
 // 조사 고르기: 앞 글자에 받침이 있으면 a(을/이/은), 없으면 b(를/가/는)
@@ -23,14 +28,17 @@ const M=n=>IMG.c[n]||IMG.c['기본'];
 const DM=d=>IMG.d[d]||M('기본');
 const GICON=['🔍','✏️','🛠️','🎤','💬','🧪'],GBG=['var(--skysoft)','var(--psoft)','var(--mintsoft)','rgba(255,140,170,.14)','rgba(243,200,106,.14)','rgba(140,200,255,.14)'];
 const GN=DATA.groups;
-const A=DATA.acts,C=DATA.courses,J=DATA.jobs;
-// inverse index job -> [[act,sim]]
-const JI=J.map(()=>[]);DATA.top.forEach((l,a)=>l.forEach(([j,s])=>JI[j].push([a,s])));
+const J=DATA.jobs;
+let A=D2.acts,C=D2.courses,IN=D2;
+function useTrack(t){IN=t===1?D1:D2;A=IN.acts;C=IN.courses;DATA.depts=IN.depts;DATA.dtop=IN.dtop;DATA.top=IN.top}
+const RC=D2.courses,RA=D2.acts,RD=D2.depts; // 추천 강의(2026-2)
+// inverse index job -> [[act,sim]] (2026-2 강의 활동)
+const JI=J.map(()=>[]);D2.top.forEach((l,a)=>l.forEach(([j,s])=>JI[j].push([a,s])));
 const simOf=(a,j)=>{const l=DATA.top[a];for(const x of l)if(x[0]===j)return x[1];return 0};
 const jobAct=(a,j)=>{for(const x of DATA.top[a])if(x[0]===j)return J[j].a[x[2]]||'';return ''};
 const PLAN_KEY='ctoc_plan_2026-2_kure_1204'; // 과목 번호가 바뀌면 키도 바꿔요(예전 저장본이 다른 과목을 가리키지 않게)
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const S={view:'home',track:1,dept:null,q:'',liked:new Set(),dis:{},disFocus:null,t2:{},t2Focus:null,off:new Set(),job:null,taken:new Set(),plan:store.get(PLAN_KEY,[]).filter(p=>p&&C[p.i])};
+const S={view:'home',track:1,dept:null,q:'',liked:new Set(),dis:{},disFocus:null,t2:{},t2Focus:null,off:new Set(),job:null,taken:new Set(),plan:store.get(PLAN_KEY,[]).filter(p=>p&&RC[p.i])};
 const courseIdx=d=>C.map((c,i)=>[c,i]).filter(([c])=>c.d===d).map(([,i])=>i);
 const weeks=w=>{if(!w)return'';const n=w.split(/[,\s]+/).map(Number).filter(x=>x>0);if(!n.length)return'';if(n.length===1)return n[0]+'주차';const s=[...new Set(n)].sort((a,b)=>a-b);const r=s.every((x,i)=>!i||x===s[i-1]+1);return r?`${s[0]}–${s.at(-1)}주차`:s.slice(0,3).join(', ')+'주차'};
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1800)};
@@ -69,7 +77,7 @@ function home(){noBar();
  <span class="fl p float" style="left:6%;bottom:4%">UX 디자인 컨설턴트</span></div></div></section>
  <h2 style="font-size:22px;margin:24px 0 0">수룡이는 이렇게 찾아요</h2>
  <div class="steps">${[['책읽기','수업 고르기','좋았던 수업과 피하고 싶었던 수업을 골라요','rgba(243,200,106,.12)'],['치어리딩','활동 살펴보기','수업에서 한 활동을 수룡이가 정리해요','var(--skysoft)'],['아이디어','진로와 과목 발견','비슷한 활동을 하는 직업과 다음 과목을 만나요','var(--psoft)']].map(([m,a,b,bg])=>`<div class="step"><div class="art" style="background:${bg}"><img src="${M(m)}" alt=""></div><div><b>${a}</b><p>${b}</p></div></div>`).join('')}</div>`;
- document.querySelectorAll('.path').forEach(b=>b.onclick=()=>{S.track=+b.dataset.t;S.q='';go('dept')});
+ document.querySelectorAll('.path').forEach(b=>b.onclick=()=>{const t=+b.dataset.t;if(t!==S.track||IN!==(t===1?D1:D2)){S.dept=null;S.liked.clear();S.dis={};S.t2={};S.taken.clear()}S.track=t;useTrack(t);S.q='';go('dept')});
 }
 /* ---------- dept */
 function dept(){
@@ -90,7 +98,7 @@ function dept(){
  const bindD=()=>document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.dept=+b.dataset.d;S.liked.clear();S.dis={};S.disFocus=null;S.t2={};S.t2Focus=null;dept()});bindD();
  const qi=$('#q');qi.oninput=()=>{S.q=qi.value;$('#dl').innerHTML=dlHtml();bindD()};
  const ok=di!=null&&avail>0;
- if(di!=null&&!avail&&S.track===1) bar('이 학과는 고를 수 있는 수업이 없어요','활동으로 둘러보기',()=>{S.track=2;S.dept=null;go('dept')},()=>go('home'));
+ if(di!=null&&!avail&&S.track===1) bar('이 학과는 고를 수 있는 수업이 없어요','활동으로 둘러보기',()=>{S.track=2;useTrack(2);S.dept=null;S.liked.clear();S.dis={};go('dept')},()=>go('home'));
  else bar(di==null?'학과를 골라 주세요':`${esc(DATA.depts[di])}${jo(DATA.depts[di],'을','를')} 골랐어요`,S.track===1?'이 학과 수업 고르기':'이 학과 활동 보기',()=>go(S.track===1?'liked':'t2'),()=>go('home'),!ok);
 }
 /* ---------- course card */
@@ -103,7 +111,7 @@ function bindCards(onPick,onX){document.querySelectorAll('.cc[data-c]').forEach(
 function liked(){const di=S.dept;const all=courseIdx(di);const q=S.q2||'';
  const na=all.filter(i=>!C[i].a.length);
  const lres=()=>{const q=(S.q2||'').trim();const av=all.filter(i=>C[i].a.length&&(!q||C[i].n.includes(q)));return `<div class="grid3" style="margin-top:26px">${av.map(i=>card(i,S.liked.has(i)?'liked':'')).join('')||'<p class="empty">찾는 과목이 없어요</p>'}</div>`};
- $('#app').innerHTML=`<div class="row"><div style="flex:1"><span class="tag">${esc(DATA.depts[di])}</span><h1 style="margin-top:12px">어떤 수업이 좋았나요?</h1><p class="lead">즐겁게 들었던 수업을 모두 골라 주세요. 수업에서 한 활동을 바탕으로 진로를 찾아요.</p></div>
+ $('#app').innerHTML=`<div class="row"><div style="flex:1"><span class="tag">${esc(DATA.depts[di])}</span><h1 style="margin-top:12px">어떤 수업이 좋았나요?</h1><p class="lead">즐겁게 들었던 수업을 모두 골라 주세요. 수업에서 한 활동을 바탕으로 진로를 찾아요.${IN.ver?` <span class="ex">*${esc(IN.ver)} 개설 과목 기준</span>`:''}</p></div>
  <label class="search" style="width:280px;height:46px">${ICON.search}<input id="q2" placeholder="과목 이름으로 찾기" value="${esc(q)}" aria-label="과목 검색"></label></div>
  <div id="lres">${lres()}</div>
  ${na.length?`<div class="note">${ICON.info} 아래 과목은 강의계획서에 수업 활동 정보가 없어 추천에 쓸 수 없어요</div><div class="grid3">${na.map(naCard).join('')}</div>`:''}`;
@@ -206,12 +214,13 @@ function rankJobs(){const {pos,neg}=signals();const sc=new Float64Array(J.length
  return r.map(([j])=>{const pr=[...pos.keys()].map(a=>[a,simOf(a,j)*(pos.get(a))]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([a])=>[a,jobAct(a,j)]);return {j,pr}})}
 function contrib(){const {pos}=signals0();return [...pos.keys()]}
 function signals0(){const o=S.off;S.off=new Set();const r=signals();S.off=o;return r}
-function rankCourses(j){const {neg}=signals();const ex=new Set([...S.liked,...Object.keys(S.dis).map(Number),...S.taken]);
- const avoid=new Set([...neg].filter(([,w])=>w>=1).map(([a])=>a));const best=new Map();
+// 들은 수업(입력 학기)과 이름이 같은 2026-2 강의는 빼요. 피한 활동은 활동 문구로 맞춰요
+function rankCourses(j){const {neg}=signals();const heard=new Set([...S.liked,...Object.keys(S.dis).map(Number)].map(i=>C[i].n));
+ const avoid=new Set([...neg].filter(([,w])=>w>=1).map(([a])=>A[a][0]));const best=new Map();
  for(const [a,s] of JI[j])best.set(a,s);
- const out=[];C.forEach((c,i)=>{if(ex.has(i)||!c.a.length)return;if(c.a.some(([a])=>avoid.has(a)))return;const ss=c.a.map(([a])=>best.get(a)||0).sort((x,y)=>y-x);const s=ss[0]+.5*(ss[1]||0);if(s>0)out.push([i,s])});
- out.sort((a,b)=>b[1]-a[1]);const seen=new Set(),res=[];for(const [i,s] of out){const k=C[i].n;if(seen.has(k))continue;seen.add(k);res.push(i);if(res.length===5)break}
- return res.map(i=>({i,acts:C[i].a.map(([a])=>a).sort((x,y)=>(best.get(y)||0)-(best.get(x)||0)).slice(0,3)}))}
+ const out=[];RC.forEach((c,i)=>{if(S.taken.has(i)||heard.has(c.n)||!c.a.length)return;if(c.a.some(([a])=>avoid.has(RA[a][0])))return;const ss=c.a.map(([a])=>best.get(a)||0).sort((x,y)=>y-x);const s=ss[0]+.5*(ss[1]||0);if(s>0)out.push([i,s])});
+ out.sort((a,b)=>b[1]-a[1]);const seen=new Set(),res=[];for(const [i,s] of out){const k=RC[i].n;if(seen.has(k))continue;seen.add(k);res.push(i);if(res.length===5)break}
+ return res.map(i=>({i,acts:RC[i].a.map(([a])=>a).sort((x,y)=>(best.get(y)||0)-(best.get(x)||0)).slice(0,3)}))}
 /* ---------- loading */
 function startLoad(){S.off=new Set();S.open=null;S.reflAll=false;go('load')}
 function load(){noBar();const st=[['질문','좋았던 수업의 활동을 모았어요'],['노트북과탐색','직업에서 하는 일과 비교하고 있어요'],['안내','다음 학기 과목을 고르고 있어요']];let k=0;
@@ -224,9 +233,9 @@ function togglePlan(i,job,acts){const k=S.plan.findIndex(p=>p.i===i);if(k>=0){S.
 function relLine(j){const r=J[j].r||[];if(!r.length)return'';return `<div class="rel"><span class="rl">관련 직업</span><div class="rjs">${r.map(n=>`<span>${esc(n)}</span>`).join('')}</div></div>`}
 function crsTab(j,recs,cnt,jobNames){
  return `<p class="cap" style="margin:0 0 10px">${esc(J[j].n)}${jo(J[j].n,'이','가')} 하는 일과 비슷한 활동을 하는 강의예요 <span class="ex">*2026-2 개설 과목 기준</span></p>
- <ol class="crs">${recs.map(({i,acts},k)=>{const c=C[i],a=inPlan(i),n=cnt.get(i)||1;return `<li class="${a?'added':''} ${n>1?'multi':''}"><span class="n">${k+1}</span><div class="b">
-  <div class="chips"><span class="tag">${esc(DATA.depts[c.d])}</span><span class="chip mut">${esc(c.t||'전공')}</span>${n>1?`<span class="chip hot" title="${esc(jobNames(i).join(', '))}에서 함께 추천">추천된 다른 직업에서도 이 수업을 추천하고 있어요!</span>`:''}</div>
-  <h3>${esc(c.n)}</h3><div class="chips">${acts.map(x=>`<span class="chip">${esc(A[x][0])}</span>`).join('')}</div></div>
+ <ol class="crs">${recs.map(({i,acts},k)=>{const c=RC[i],a=inPlan(i),n=cnt.get(i)||1;return `<li class="${a?'added':''} ${n>1?'multi':''}"><span class="n">${k+1}</span><div class="b">
+  <div class="chips"><span class="tag">${esc(RD[c.d])}</span><span class="chip mut">${esc(c.t||'전공')}</span>${n>1?`<span class="chip hot" title="${esc(jobNames(i).join(', '))}에서 함께 추천">추천된 다른 직업에서도 이 수업을 추천하고 있어요!</span>`:''}</div>
+  <h3>${esc(c.n)}</h3><div class="chips">${acts.map(x=>`<span class="chip">${esc(RA[x][0])}</span>`).join('')}</div></div>
   <div class="f"><button class="x" data-taken="${i}">이미 들었어요</button><button class="btn sm ${a?'saved':'sec'}" data-add="${i}" data-j="${j}">${a?'✓ 담았어요':'+ 담기'}</button></div></li>`}).join('')||'<p class="empty">추천할 강의를 찾지 못했어요</p>'}</ol>`}
 function jobs(){const all=contrib();const R=rankJobs();const {neg}=signals();const avoid=[...neg].filter(([,w])=>w>=.3).map(([a])=>a);
  const liked=S.reflAll?all:all.slice(0,8);S.open ||= new Set(R.length?[R[0].j]:[]);
@@ -236,7 +245,7 @@ function jobs(){const all=contrib();const R=rankJobs();const {neg}=signals();con
  const cnt=new Map([...by].map(([i,l])=>[i,l.length]));const jobNames=i=>(by.get(i)||[]).map(j=>J[j].n);
  const multi=[...by].filter(([,l])=>l.length>1).sort((a,b)=>b[1].length-a[1].length);
  const P=S.plan;
- $('#app').innerHTML=`<div class="row" style="align-items:center"><div style="flex:1"><h1 class="dl">이런 직업과 잘 맞아요</h1><p class="lead">${S.track===1?'좋았던 수업에서 한 활동':'해보고 싶은 활동'}과 비슷한 일을 하는 직업이에요. 직업을 누르면 들어 볼 강의 1~5위가 열려요.</p></div><img class="hdart" src="${M('아이디어')}" alt="" style="width:140px"></div>
+ $('#app').innerHTML=`<div class="row" style="align-items:center"><div style="flex:1"><h1 class="dl">이런 직업과 잘 맞아요</h1><p class="lead">${S.track===1?`${IN.ver?esc(IN.ver)+' ':''}좋았던 수업에서 한 활동`:'해보고 싶은 활동'}과 비슷한 일을 하는 직업이에요. 직업을 누르면 들어 볼 강의 1~5위가 열려요.</p></div><img class="hdart" src="${M('아이디어')}" alt="" style="width:140px"></div>
  <div class="two jl"><div>
  <div class="panel refl"><div class="row"><b style="flex:1">이렇게 반영했어요</b><span class="cap">칩을 누르면 빼거나 다시 넣을 수 있어요</span></div>
  <div class="r"><b style="color:var(--p)">✓ ${S.track===1?'좋았던 활동':'해보고 싶은 활동'}</b><div class="chips">${liked.map(a=>`<button class="chip like ${S.off.has(a)?'off':''}" data-off="${a}">${esc(A[a][0])}</button>`).join('')}${all.length>8?`<button class="chip more8" id="reflMore" aria-expanded="${!!S.reflAll}">${S.reflAll?'접기':`+${all.length-8}`}</button>`:''}</div></div>
@@ -249,11 +258,11 @@ function jobs(){const all=contrib();const R=rankJobs();const {neg}=signals();con
   ${o?`<div class="jdrop">${crsTab(r.j,recs.get(r.j)||[],cnt,jobNames)}</div>`:''}
   </div></article>`}).join(''):`<div class="panel empty" style="margin-top:16px">반영할 활동이 없어요. 칩을 다시 켜 주세요.</div>`}
  ${multi.length?`<section class="multi"><h2>공통 추천 강의</h2><p class="cap" style="margin:4px 0 14px">위 직업 중 두 곳 이상에서 1~5위에 든 강의예요</p>
-  <div class="grid2">${multi.map(([i,l])=>{const c=C[i],a=inPlan(i);return `<div class="rc ${a?'added':''}"><div class="chips"><span class="tag">${esc(DATA.depts[c.d])}</span><span class="chip mut">${esc(c.t||'전공')}</span></div><h2>${esc(c.n)}</h2><p class="cap" style="margin:0">${l.map(j=>esc(J[j].n)).join(', ')}</p><div class="f"><button class="x" data-taken="${i}">이미 들었어요</button><button class="btn sm ${a?'saved':'sec'}" data-add="${i}" data-j="${l[0]}">${a?'✓ 담았어요':'+ 담기'}</button></div></div>`}).join('')}</div></section>`:''}
+  <div class="grid2">${multi.map(([i,l])=>{const c=RC[i],a=inPlan(i);return `<div class="rc ${a?'added':''}"><div class="chips"><span class="tag">${esc(RD[c.d])}</span><span class="chip mut">${esc(c.t||'전공')}</span></div><h2>${esc(c.n)}</h2><p class="cap" style="margin:0">${l.map(j=>esc(J[j].n)).join(', ')}</p><div class="f"><button class="x" data-taken="${i}">이미 들었어요</button><button class="btn sm ${a?'saved':'sec'}" data-add="${i}" data-j="${l[0]}">${a?'✓ 담았어요':'+ 담기'}</button></div></div>`}).join('')}</div></section>`:''}
  <div class="foot">${ICON.info}<span>${SIM_METHOD==='lexical-placeholder'?'지금 결과는 활동 문구의 글자 유사도로 계산한 임시 추천이에요.':`수업 활동과 직업 활동 문장의 의미가 얼마나 비슷한지(${MODEL_NAME||'문장 임베딩'})로 찾았어요. 잘 맞을 확률이 아니라 비슷한 정도예요.`} 강의 추천은 2026년 2학기 개설 과목 기준이에요. 다음 학기 개설 여부와 수강 조건은 수강신청 시스템에서 꼭 확인해 주세요.</span></div>
  <p style="margin-top:16px;color:var(--sub)">마음에 드는 직업이 없나요? <button class="lnk" id="redo">선택 다시 하기</button></p></div>
  <aside class="panel mine sticky"><div class="row" style="align-items:center"><b style="flex:1">내가 고른 강의</b><span class="chip ${P.length?'like':'mut'}">${P.length}</span></div>
- ${P.length?`<div class="ml">${P.map((p,k)=>{const c=C[p.i];return `<div class="mi"><div><h3>${esc(c.n)}</h3><p>${esc(DATA.depts[c.d])}<i class="sep"></i>${esc(p.job)}</p></div><button class="xbtn" data-rm="${k}" aria-label="빼기">${ICON.x}</button></div>`}).join('')}</div>`
+ ${P.length?`<div class="ml">${P.map((p,k)=>{const c=RC[p.i];return `<div class="mi"><div><h3>${esc(c.n)}</h3><p>${esc(RD[c.d])}<i class="sep"></i>${esc(p.job)}</p></div><button class="xbtn" data-rm="${k}" aria-label="빼기">${ICON.x}</button></div>`}).join('')}</div>`
  :`<div class="ph"><img src="${M('고민')}" alt=""><p>직업을 눌러 강의를 담아 보세요. 담은 강의가 여기에 모여요.</p></div>`}
  <button class="btn pri" id="toPlan" ${P.length?'':'disabled'} style="width:100%;margin-top:14px">수강 계획 보기</button></aside></div>`;
  document.querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{const a=+b.dataset.off;S.off.has(a)?S.off.delete(a):S.off.add(a);jobs()});
@@ -261,7 +270,7 @@ function jobs(){const all=contrib();const R=rankJobs();const {neg}=signals();con
  const tog=j=>{S.open.has(j)?S.open.delete(j):S.open.add(j);jobs()};
  document.querySelectorAll('[data-tog]').forEach(b=>{b.onclick=()=>tog(+b.dataset.tog);b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog(+b.dataset.tog)}}});
  document.querySelectorAll('[data-taken]').forEach(b=>b.onclick=()=>{S.taken.add(+b.dataset.taken);toast('들은 강의는 빼고 다시 골랐어요');jobs()});
- document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const i=+b.dataset.add,j=+b.dataset.j;const r=(recs.get(j)||[]).find(x=>x.i===i);togglePlan(i,J[j].n,r?r.acts:C[i].a.slice(0,3).map(([a])=>a));jobs()});
+ document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const i=+b.dataset.add,j=+b.dataset.j;const r=(recs.get(j)||[]).find(x=>x.i===i);togglePlan(i,J[j].n,r?r.acts:RC[i].a.slice(0,3).map(([a])=>a));jobs()});
  document.querySelectorAll('.mine [data-rm]').forEach(b=>b.onclick=()=>{S.plan.splice(+b.dataset.rm,1);store.set(PLAN_KEY,S.plan);$('#planCnt').textContent=S.plan.length;jobs()});
  $('#toPlan').onclick=()=>go('plan');
  $('#redo').onclick=()=>go(S.track===1?'liked':'t2');
@@ -272,13 +281,13 @@ function plan(){const P=S.plan;const js=[...new Set(P.map(p=>p.job).filter(Boole
  const acts=[...new Set(P.flatMap(p=>p.acts))].slice(0,8);
  noBar();
  $('#app').innerHTML=`<section class="phero"><div><div class="k">나의 수강 계획</div><h1>${P.length?`${job?esc(job)+jo(job,'을','를')+' 향해<br>':''}다음 학기 ${P.length}과목을 담았어요`:'아직 담은 과목이 없어요'}</h1></div><img src="${M('학사모와학위증')}" alt="학사모를 쓴 수룡이"></section>
- <div class="plan"><div class="panel" style="padding:6px 24px">${P.length?P.map((p,k)=>{const c=C[p.i];return `<div class="prow"><div><div class="chips"><span class="tag">${esc(DATA.depts[c.d])}</span><span class="chip mut">${esc(c.t||'전공')}</span></div><h3>${esc(c.n)}</h3><p>${p.job?`${esc(p.job)} 추천<i class="sep"></i>`:''}${p.acts.map(a=>esc(A[a][0])).join(', ')}</p></div><button class="xbtn" data-rm="${k}" aria-label="계획에서 빼기" style="color:var(--sub)">${ICON.x}</button></div>`}).join(''):`<div class="ph"><img src="${M('고민')}" alt=""><p>직업 결과에서 과목을 담아 보세요</p></div>`}</div>
- <div style="display:flex;flex-direction:column;gap:14px">${acts.length?`<div class="panel"><b>이 계획으로 해 볼 수 있는 활동</b><div class="chips" style="margin-top:12px">${acts.map(a=>`<span class="chip">${esc(A[a][0])}</span>`).join('')}</div></div>`:''}
+ <div class="plan"><div class="panel" style="padding:6px 24px">${P.length?P.map((p,k)=>{const c=RC[p.i];return `<div class="prow"><div><div class="chips"><span class="tag">${esc(RD[c.d])}</span><span class="chip mut">${esc(c.t||'전공')}</span></div><h3>${esc(c.n)}</h3><p>${p.job?`${esc(p.job)} 추천<i class="sep"></i>`:''}${p.acts.map(a=>esc(RA[a][0])).join(', ')}</p></div><button class="xbtn" data-rm="${k}" aria-label="계획에서 빼기" style="color:var(--sub)">${ICON.x}</button></div>`}).join(''):`<div class="ph"><img src="${M('고민')}" alt=""><p>직업 결과에서 과목을 담아 보세요</p></div>`}</div>
+ <div style="display:flex;flex-direction:column;gap:14px">${acts.length?`<div class="panel"><b>이 계획으로 해 볼 수 있는 활동</b><div class="chips" style="margin-top:12px">${acts.map(a=>`<span class="chip">${esc(RA[a][0])}</span>`).join('')}</div></div>`:''}
  <button class="btn pri" id="save" ${P.length?'':'disabled'}>계획 저장하기</button><button class="btn sec" id="more">다른 직업도 살펴보기</button>
  ${js.length?`<div class="panel pjobs"><b>강의를 추천한 직업</b><div class="chips">${js.map(n=>`<span class="chip jtag">${esc(n)}</span>`).join('')}</div></div>`:''}</div></div>
  <div class="foot">${ICON.info}<span>2026년 2학기 개설 과목 기준이에요. 다음 학기 개설 여부는 수강신청 시스템에서 직접 확인해 주세요 :)</span></div>`;
  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{P.splice(+b.dataset.rm,1);store.set(PLAN_KEY,P);render()});
- $('#save').onclick=()=>{const txt='나의 수강 계획 (CtoC)\n'+(js.length?`관심 직업: ${js.join(', ')}\n`:'')+P.map(p=>`- ${C[p.i].n} [${DATA.depts[C[p.i].d]}, ${C[p.i].t}]`).join('\n');
+ $('#save').onclick=()=>{const txt='나의 수강 계획 (CtoC)\n'+(js.length?`관심 직업: ${js.join(', ')}\n`:'')+P.map(p=>`- ${RC[p.i].n} [${RD[RC[p.i].d]}, ${RC[p.i].t}]`).join('\n');
   try{const u=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));const a=document.createElement('a');a.href=u;a.download='나의_수강계획.txt';a.click();setTimeout(()=>URL.revokeObjectURL(u),500);toast('수강 계획을 저장했어요')}catch(e){navigator.clipboard?.writeText(txt);toast('수강 계획을 복사했어요')}};
  $('#more').onclick=()=>go(S.liked.size||Object.keys(S.t2).length?'jobs':'home');
 }
@@ -295,4 +304,4 @@ function openDrawer(i){const c=C[i];const by={};c.a.forEach(([a,w,g])=>(by[g??A[
 function closeDrawer(){$('#drawer').classList.remove('on');$('#drawer').setAttribute('aria-hidden','true');$('#scrim').classList.remove('on')}
 $('#scrim').onclick=closeDrawer;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
 $('#logo').onclick=$('#svc').onclick=()=>go('home');$('#planBtn').onclick=()=>go('plan');
-render();
+useTrack(S.track);render();
